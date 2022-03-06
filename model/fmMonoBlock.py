@@ -14,8 +14,9 @@ import numpy as np
 import math
 
 # use fmDemodArctan and fmPlotPSD
-from fmSupportLib import fmDemodArctan, fmPlotPSD, impResponse, lpFilter
+from fmSupportLib import fmDemodArctan, fmPlotPSD, compEffDemod, lpBlockFilter
 # for take-home add your functions
+from fmMonoBasic import impResponse
 
 rf_Fs = 2.4e6
 rf_Fc = 100e3
@@ -25,18 +26,18 @@ rf_decim = 10
 audio_Fs = 48e3
 audio_decim = 5
 # add other settings for audio, like filter taps, ...
-audio_Fc = 	16e3
-audio_taps = 151
+audio_taps = 101
+audio_Fc = 16e3
 
 # flag that keeps track if your code is running for
 # in-lab (il_vs_th = 0) vs takehome (il_vs_th = 1)
-il_vs_th = 0
+il_vs_th = 1
 
 if __name__ == "__main__":
 
 	# read the raw IQ data from the recorded file
 	# IQ data is assumed to be in 8-bits unsigned (and interleaved)
-	in_fname = "../data/iq_samples.raw"
+	in_fname = "../data/lab3_iq_samples/samples0.raw"
 	raw_data = np.fromfile(in_fname, dtype='uint8')
 	print("Read raw RF data from \"" + in_fname + "\" in unsigned 8-bit format")
 	# IQ data is normalized between -1 and +1 in 32-bit float format
@@ -108,6 +109,8 @@ if __name__ == "__main__":
 			# https://www.embedded.com/dsp-tricks-frequency-demodulation-algorithms/
 			# see more comments on fmSupportLib.py - take particular notice that
 			# you MUST have also "custom" state-saving for your own FM demodulator
+			#dummy_fm, dummy_state = np.array([]), np.array([])
+
 			fm_demod, state_IQ = compEffDemod(i_ds, q_ds, state_IQ)
 			#fm_demod, state_phase = fmDemodArctan(i_ds, q_ds, state_phase)
 
@@ -129,13 +132,19 @@ if __name__ == "__main__":
 
 		# concatenate the most recently processed audio_block
 		# to the previous blocks stored already in audio_data
+		#
 		audio_data = np.concatenate((audio_data, audio_block))
-
+		#
 
 		# to save runtime select the range of blocks to log data
 		# this includes both saving binary files as well plotting PSD
 		# below we assume we want to plot for graphs for blocks 10 and 11
 		if block_count >= 10 and block_count < 12:
+
+			print("fm_demod size= ", len(fm_demod), end='\n')
+			print("audio_filt size= ", len(audio_filt), end='\n')
+			print("audio_data size= ", len(audio_data), end='\n')
+			print("audio_data = ", audio_data[0:30], end='\n')
 
 			# plot PSD of selected block after FM demodulation
 			ax0.clear()

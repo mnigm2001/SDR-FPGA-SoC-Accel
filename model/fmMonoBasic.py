@@ -22,7 +22,7 @@ iq_samples.raw (change as you see fit).
 For the above use case, the data acquisition runs indefinitely,
 hence the recording needs to be stopped by pressing Ctrl+C.
 If we wish to stop it after a pre-defined number of samples,
-e.g., 12 million I/Q pairs (5 seconds at 2.4 Msamples/sec),
+e.g., 24 million I/Q pairs (5 seconds at 2.4 Msamples/sec),
 we can use an extra argument:
 
 rtl_sdr -f 99.9M -s 2.4M -n 12000000 - > iq_samples.raw
@@ -88,7 +88,7 @@ if __name__ == "__main__":
 
 	# read the raw IQ data from the recorded file
 	# IQ data is assumed to be in 8-bits unsigned (and interleaved)
-	in_fname = "../data/iq_samples.raw"
+	in_fname = "../data/lab3_iq_samples/samples0.raw"
 	raw_data = np.fromfile(in_fname, dtype='uint8')
 	print("Read raw RF data from \"" + in_fname + "\" in unsigned 8-bit format")
 	# IQ data is normalized between -1 and +1 in 32-bit float format
@@ -126,6 +126,7 @@ if __name__ == "__main__":
 		# same principle  as for rf_coeff (but different arguments, of course)
 		#1 - Filter at 16Khz cutoff
 		audio_coeff = signal.firwin(audio_taps, audio_Fc/(240e3/2), window=('hann'))
+
 	else:
 		# to be updated by you for the takehome exercise
 		# with your own code for impulse response generation
@@ -144,10 +145,10 @@ if __name__ == "__main__":
 	# you should uncomment the plots below once you have processed the data
 
 	# PSD after extracting mono audio
-	# fmPlotPSD(ax1, audio_filt, (rf_Fs/rf_decim)/1e3, subfig_height[1], 'Extracted Mono')
+	fmPlotPSD(ax1, audio_filt, (rf_Fs/rf_decim)/1e3, subfig_height[1], 'Extracted Mono')
 
 	# downsample audio data (see the principle for i_ds or q_ds)
-	audio_data = np.array([]) # to be updated by you during in-lab (same code for takehome)
+	audio_data = audio_filt[::audio_decim] # to be updated by you during in-lab (same code for takehome)
 
 	# PSD after decimating mono audio
 	fmPlotPSD(ax2, audio_data, audio_Fs/1e3, subfig_height[2], 'Downsampled Mono Audio')
