@@ -10,26 +10,76 @@
 import numpy as np
 import math, cmath
 
-#
-# you should use the demodulator based on arctan given below as a reference
-#
-# in order to implement your OWN FM demodulator without the arctan function,
-# a very good and to-the-point description is given by Richard Lyons at:
-#
-# https://www.embedded.com/dsp-tricks-frequency-demodulation-algorithms/
-#
-# the demodulator boils down to implementing equation (13-117) from above, where
-# the derivatives are nothing else but differences between consecutive samples
-#
-# needless to say, you should not jump directly to equation (13-117)
-# rather try first to understand the entire thought process based on calculus
-# identities, like derivative of the arctan function or derivatives of ratios
-#
+#Function to generate impulse response coefficients
+def impResponse(N_taps,Fs, Fc):
+	coeff = np.zeros(N_taps)
+	NormFc = Fc/(Fs/2)
+	for i in range(0,N_taps):
+		if (i==(N_taps-1)/2):
+			coeff[i] = NormFc
+		else:
+			coeff[i] = NormFc*((np.sin(np.pi*NormFc*(i-(N_taps-1)/2)))/(np.pi*NormFc*(i-(N_taps-1)/2)))
+		coeff[i] = coeff[i]*(np.sin(i*np.pi/N_taps))**2
+	return coeff
 
-#
-# use the four quadrant arctan function for phase detect between a pair of
-# IQ samples; then unwrap the phase and take its derivative to demodulate
-#
+#Function to filter data in a single pass
+def lpFilter(h, x):
+	y = np.zeros(len(x)+len(h)-1)
+	for n in range(len(y)):
+		for k in range(len(h)):
+			if (n-k >= 0) and (n-k < len(x)):
+				y[n] += h[k] * x[n-k]
+	return y
+
+#This function computes the convolution for a given block of data
+def lpBlockFilter(h, x, state):
+	y = np.zeros(len(x))
+	for n in range(len(y)):
+		for k in range(len(h)):
+			if n-k >= 0:									#Using current block audio data i.e. xb for convolution
+				y[n] += h[k] * x[n-k]
+			else:
+				y[n] += h[k] * state[n-k+len(state)]		#Using pervious block audio data for convolution
+	#Prepare state for next block
+	state = x[len(x)-len(state):len(x)]
+	return y, state
+
+#prev_IQ is the last IQ data from previous block in form [I,Q]
+def compEffDemod(I, Q, prev_IQ):
+
+	# empty vector to store the demodulated samples
+	fm_demod = np.empty(len(I))
+	q_sqr = np.square(Q)
+	i_sqr = np.square(I)
+
+	# iterate through each of the I and Q pairs
+	for k in range(len(I)):
+
+		#Differentiate both I and Q samples
+		i_diff = I[k] - prev_IQ[0]
+		q_diff = Q[k] - prev_IQ[1]
+		fm_numer = ((I[k]*q_diff) - (Q[k]*i_diff))
+		fm_denom = (q_sqr[k] + i_sqr[k])
+
+		#Scale the differences
+		if(math.isnan(fm_numer/fm_denom)):
+			fm_demod[k] = 0.0
+		else:
+			fm_demod[k] = fm_numer/fm_denom
+
+		# if(k<=2):
+		# 	print("k = ", k, end='\n')
+		# 	print("prev_IQ =", prev_IQ, end='\n')
+		# 	print("I= ",I[k], "Q= ", Q[k], end='\n')
+		# 	print("i_sqr= ",i_sqr[k], "q_sqr= ", q_sqr[k], end='\n')
+		# 	print("i_diff= ",i_diff, "q_diff= ", q_diff, end='\n')
+		# 	print("fm_demod[k] =", fm_demod[k], end='\n\n')
+
+		#Save the state of the current IQ samples to compute the next
+		prev_IQ = [I[k], Q[k]]
+
+	#WE NEED TO RETURN THE LAST I AND Q SINCE THOSE ARE WHAT WE USE IN I[K-1]
+	return fm_demod, prev_IQ
 
 def fmDemodArctan(I, Q, prev_phase = 0.0):
 #

@@ -14,7 +14,7 @@ import numpy as np
 import math
 
 # use fmDemodArctan and fmPlotPSD
-from fmSupportLib import fmDemodArctan, fmPlotPSD
+from fmSupportLib import fmDemodArctan, fmPlotPSD, impResponse, lpFilter
 # for take-home add your functions
 
 rf_Fs = 2.4e6
@@ -25,6 +25,8 @@ rf_decim = 10
 audio_Fs = 48e3
 audio_decim = 5
 # add other settings for audio, like filter taps, ...
+audio_Fc = 	16e3
+audio_taps = 151
 
 # flag that keeps track if your code is running for
 # in-lab (il_vs_th = 0) vs takehome (il_vs_th = 1)
@@ -48,11 +50,11 @@ if __name__ == "__main__":
 	if il_vs_th == 0:
 		# to be updated by you during the in-lab session based on firwin
 		# same principle  as for rf_coeff (but different arguments, of course)
-		audio_coeff = np.array([])
+		audio_coeff = signal.firwin(audio_taps, audio_Fc/(240e3/2), window=('hann'))
 	else:
 		# to be updated by you for the takehome exercise
 		# with your own code for impulse response generation
-		audio_coeff = np.array([])
+		audio_coeff = impResponse(audio_taps,240e3, audio_Fc)
 
 	# set up the subfigures for plotting
 	subfig_height = np.array([0.8, 2, 1.6]) # relative heights of the subfigures
@@ -70,6 +72,8 @@ if __name__ == "__main__":
 	state_q_lpf_100k = np.zeros(rf_taps-1)
 	state_phase = 0
 	# add state as needed for the mono channel filter
+	state_mono = np.zeros(audio_taps-1)
+	state_IQ = np.zeros(2)
 
 	# audio buffer that stores all the audio blocks
 	audio_data = np.array([]) # used to concatenate filtered blocks (audio data)
@@ -104,27 +108,29 @@ if __name__ == "__main__":
 			# https://www.embedded.com/dsp-tricks-frequency-demodulation-algorithms/
 			# see more comments on fmSupportLib.py - take particular notice that
 			# you MUST have also "custom" state-saving for your own FM demodulator
-			dummy_fm, dummy_state = np.array([]), np.array([])
+			fm_demod, state_IQ = compEffDemod(i_ds, q_ds, state_IQ)
+			#fm_demod, state_phase = fmDemodArctan(i_ds, q_ds, state_phase)
 
 		# extract the mono audio data through filtering
-		# if il_vs_th == 0:
-		# 	# to be updated by you during the in-lab session based on lfilter
-		# 	# same principle as for i_filt or q_filt (but different arguments)
-		# 	audio_filt = ... change as needed
-		# else:
-		# 	# to be updated by you for the takehome exercise
-		# 	# with your own code for BLOCK convolution
-		# 	audio_filt = ... change as needed
+		if il_vs_th == 0:
+			# to be updated by you during the in-lab session based on lfilter
+			# same principle as for i_filt or q_filt (but different arguments)
+			#The block segmentation is already done in previous steps, so no need to use block_size here
+			audio_filt, state_mono = signal.lfilter(audio_coeff, 1.0, fm_demod,zi=state_mono)
+
+		else:
+			# to be updated by you for the takehome exercise
+			# with your own code for BLOCK convolution
+			audio_filt, state_mono = lpBlockFilter(audio_coeff, fm_demod, state_mono)
 
 		# downsample audio data
 		# to be updated by you during in-lab (same code for takehome)
-		# audio_block = ... change as needed
+		audio_block = audio_filt[::audio_decim]
 
 		# concatenate the most recently processed audio_block
 		# to the previous blocks stored already in audio_data
-		#
-		# audio_data = np.concatenate((audio_data, audio_block))
-		#
+		audio_data = np.concatenate((audio_data, audio_block))
+
 
 		# to save runtime select the range of blocks to log data
 		# this includes both saving binary files as well plotting PSD
@@ -142,10 +148,10 @@ if __name__ == "__main__":
 
 			# plot PSD of selected block after extracting mono audio
 			# ... change as needed
-
+			fmPlotPSD(ax1, audio_filt, (rf_Fs/rf_decim)/1e3, subfig_height[1], 'Extracted Mono')
 			# plot PSD of selected block after downsampling mono audio
 			# ... change as needed
-
+			fmPlotPSD(ax2, audio_data, audio_Fs/1e3, subfig_height[2], 'Downsampled Mono Audio')
 			# save figure to file
 			fig.savefig("../data/fmMonoBlock" + str(block_count) + ".png")
 
@@ -159,4 +165,4 @@ if __name__ == "__main__":
 	print("Written audio samples to \"" + out_fname + "\" in signed 16-bit format")
 
 	# uncomment assuming you wish to show some plots
-	# plt.show()
+	plt.show()

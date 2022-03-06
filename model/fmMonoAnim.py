@@ -29,6 +29,8 @@ rf_decim = 10
 audio_Fs = 48e3
 audio_decim = 5
 # add other settings for audio, like filter taps, ...
+audio_taps = 101
+audio_Fc = 16e3
 
 # we need a dummy init for animate to avoid calling
 # the main update function (animate_update) twice at the start
@@ -70,27 +72,30 @@ def animate_update(block_count, iq_data, block_size, rf_coeff, audio_coeff):
 	fmPlotPSD(ax0, fm_demod, (rf_Fs/rf_decim)/1e3, subfig_height[0], \
 					'Demodulated FM (block ' + str(block_count) + ')')
 
+
+	state_mono = np.zeros(audio_taps-1)
 	# extract the mono audio data through filtering
-	# audio_filt = ... change as needed
+	audio_filt, state_mono = signal.lfilter(audio_coeff, 1.0, fm_demod,zi=state_mono)
+
 
 	# plot PSD after extracting mono audio
-	# ... change as needed
+	fmPlotPSD(ax1, audio_filt, (rf_Fs/rf_decim)/1e3, subfig_height[1], 'Extracted Mono')
 
 	# downsample audio data
-	# audio_block =  ... change as needed
+	audio_block =  audio_filt[::audio_decim]
 
 	# plot PSD after downsampling mono audio
-	# ... change as needed
+	fmPlotPSD(ax2, audio_block, audio_Fs/1e3, subfig_height[2], 'Downsampled Mono Audio')
 
 	# concatenate the most recently processed audio_block
 	# to the previous blocks stored already in audio_data
-	# audio_data = np.concatenate((audio_data, audio_block))
+	audio_data = np.concatenate((audio_data, audio_block))
 
 if __name__ == "__main__":
 
 	# read the raw IQ data from the recorded file
 	# IQ data is assumed to be in 8-bits unsigned (and interleaved)
-	in_fname = "../data/iq_samples.raw"
+	in_fname = "../data/lab3_iq_samples/samples0.raw"
 	raw_data = np.fromfile(in_fname, dtype='uint8')
 	print("Read raw RF data from \"" + in_fname + "\" in unsigned 8-bit format")
 	# IQ data is normalized between -1 and +1 in 32-bit float format
@@ -101,7 +106,7 @@ if __name__ == "__main__":
 	rf_coeff = signal.firwin(rf_taps, rf_Fc/(rf_Fs/2), window=('hann'))
 
 	# coefficients for the filter to extract mono audio
-	audio_coeff = np.array([]) # to be changed by you
+	audio_coeff = signal.firwin(audio_taps, audio_Fc/(240e3/2), window=('hann'))
 
 	# set up the subfigures for plotting
 	subfig_height = np.array([0.8, 2, 1.6]) # relative heights of the subfigures
@@ -119,6 +124,7 @@ if __name__ == "__main__":
 	state_q_lpf_100k = np.zeros(rf_taps-1)
 	state_phase = 0
 	# add state as needed for the mono channel filter
+	#state_mono = np.zeros(audio_taps-1)
 
 	# audio buffer that stores all the audio blocks
 	audio_data = np.array([])
@@ -128,7 +134,8 @@ if __name__ == "__main__":
 		# check matplotlib documentation for further details
 		ani = animation.FuncAnimation(fig, animate_update, \
 						interval=150, init_func=animate_init, \
-						fargs=(iq_data, block_size, rf_coeff, audio_coeff, ))
+						fargs=(iq_data, block_size, rf_coeff, audio_coeff))
+
 		plt.show()
 
 	except KeyboardInterrupt:
