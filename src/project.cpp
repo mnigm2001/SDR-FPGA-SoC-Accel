@@ -14,8 +14,36 @@ Ontario, Canada
 #include "iofunc.h"
 #include "logfunc.h"
 
-int main()
+int main(int argc, char* argv[])
 {
+	int mode = 0;
+
+	//Set operating mode based on cmd line arguments
+	if(argc < 2){
+		std::cerr << "Operating in default mode 0:" << std::endl;
+	}else if (argc == 2){
+		mode = atoi(argv[1]);
+		if(mode > 3){
+			std::cerr << "Wrong mode " << mode << std::endl;
+			exit(1);}
+	}else {
+		std::cerr << "Usage: " << argv[0] << std::endl;
+		std::cerr << "or " << std::endl;
+		std::cerr << "Usage: " << argv[0] << " <mode>" << std::endl;
+		std::cerr << "\t\t <mode> is a value from 0 to 3" << std::endl;
+		exit(1);
+	}
+
+	int RF_Fs, IF_Fs;	//SHOULD WE MAKE THEM ALL FLOAT?
+	float audio_Fs;
+
+	//Set Fs for each processing stage and mode
+	if(mode == 0){RF_Fs = 2400; IF_Fs = 240; audio_Fs = 48;}
+	else if (mode == 1){RF_Fs = 1440; IF_Fs = 288; audio_Fs = 48.0;}
+	else if (mode == 2){RF_Fs = 2400; IF_Fs = 240; audio_Fs = 44.1;}
+	else if (mode == 3){RF_Fs = 960; IF_Fs = 320; audio_Fs = 44.1;}
+
+	//~~~~~~~~~~~~~~~~~~~~~~~ Lab 3 Code ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	// binary files can be generated through the
 	// Python models from the "../model/" sub-folder
 	const std::string in_fname = "../data/fm_demod_10.bin";
@@ -42,7 +70,7 @@ int main()
 	// ... in-lab ...
 	// compute the Fourier transform
 	// the function is already provided in fourier.cpp
-
+	DFT(slice_data, Xf);
 	// compute the magnitude of each frequency bin
 	// note: we are concerned only with the magnitude of the frequency bin
 	// (there is NO logging of the phase response)
@@ -50,7 +78,7 @@ int main()
 	// ... in-lab ...
 	// compute the magnitude of each frequency bin
 	// the function is already provided in fourier.cpp
-
+	computeVectorMagnitude(Xf, Xmag);
 	// log the frequency magnitude vector
 	vector_index.clear();
 	genIndexVector(vector_index, Xmag.size());
@@ -61,7 +89,10 @@ int main()
 	// note the estimate PSD function should use the entire block of "bin_data"
 	//
 	// ... complete as part of the take-home ...
-	//
+	std::vector<float> freq, psd_est;
+	float Fs = 240;
+	estimatePSD(freq, psd_est, bin_data, Fs);
+	logVector("demod_psd", freq, psd_est); // log only positive freq
 
 	// if you wish to write some binary files, see below example
 	//

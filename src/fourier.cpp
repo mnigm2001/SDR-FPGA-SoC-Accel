@@ -33,7 +33,93 @@ void computeVectorMagnitude(const std::vector<std::complex<float>> &Xf, std::vec
 
 // add your own code to estimate the PSD
 
-//////////////////////////////////////////////////////
+void LinearSpacedArray(std::vector<float> &range, float max, float min=0.0, float step=1.0) {
+    float N = (max - min)/step;
+    for(int i=0; i<N; i++) {
+        range.push_back(min + i*step);
+    }
+}
+
+void estimatePSD(std::vector<float> &freq, std::vector<float> &psd_est, const std::vector<float> &samples, const float Fs){
+
+	// rename the NFFT argument (notation consistent with matplotlib.psd)
+ 	// to freq_bins (i.e., frequency bins for which we compute the spectrum)
+	int freq_bins = NFFT;
+	// frequency increment (or resolution of the frequency bins)
+	float df = Fs/freq_bins;
+	printf("df = %f \n",df);
+
+	// create the frequency vector to be used on the X axis
+ 	// for plotting the PSD on the Y axis (only positive freq)
+	 LinearSpacedArray(freq, Fs/2, 0.0 , df);
+
+	// design the Hann window used to smoothen the discrete data in order
+ 	// to reduce the spectral leakage after the Fourier transform
+	std::vector<float> hann(freq_bins);
+	for(unsigned int i=0;i<hann.size();i++){
+		hann[i] = std::pow(std::sin(i*PI/freq_bins),2.0);
+	}
+
+	// create an empty list where the PSD for each segment is computed
+	std::vector<float> psd_list;
+
+	// samples should be a multiple of frequency bins, so
+ 	// the number of segments used for estimation is an integer
+	// note: for this to work you must provide an argument for the
+  // number of frequency bins not greater than the number of samples!
+	int no_segments = int(floor(samples.size()/float(freq_bins)));
+
+	// iterate through all the segments
+	for (int k=0;k<no_segments;k++){
+		// apply the hann window (using pointwise multiplication)
+		// before computing the Fourier transform on a segment
+		std::vector<float> windowed_samples;
+		int temp = 0;
+		for (int i=k*freq_bins; i<(k+1)*freq_bins;i++){
+			windowed_samples.push_back(samples[i] * hann[temp]);
+			temp++;
+		}
+
+		// compute the Fourier transform using the built-in FFT from numpy
+		std::vector<std::complex<float>> Xf;
+		DFT(windowed_samples, Xf);
+
+		// since input is real, we keep only the positive half of the spectrum
+		// however, we will also add the signal energy of negative frequencies
+		// to have a better a more accurate PSD estimate when plotting
+		Xf.resize(int(freq_bins/2));
+		std::vector<float> psd_seg;
+		for (unsigned int i=0; i<Xf.size();i++){
+			psd_seg.push_back((1/(Fs*freq_bins/2)) * std::pow(std::abs(Xf[i]), 2.0));
+			psd_seg[i] = 2*psd_seg[i];
+		}
+
+		// translate to the decibel (dB) scale
+		for(unsigned int i=0; i<psd_seg.size(); i++){
+			psd_seg [i] = 10*std::log10(psd_seg[i]);
+		}
+
+		// append to the list where PSD for each segment is stored
+		// in sequential order (first segment, followed by the second one, ...)
+		for (unsigned int i=0; i<psd_seg.size(); i++){
+			psd_list.push_back(psd_seg[i]);
+		}
+	}
+
+	// compute the estimate to be returned by the function through averaging
+	psd_est.resize(int(freq_bins/2));
+
+	// iterate through all the frequency bins (positive freq only)
+	// from all segments and average them (one bin at a time ...)
+	for(int k=0; k<int(freq_bins/2); k++){
+		for (int l=0; l<no_segments; l++){									// iterate through all the segments
+			psd_est[k] += psd_list[k + l*int(freq_bins/2)];
+		}
+		// compute the estimate for each bin
+		psd_est[k] = psd_est[k]/no_segments;
+	}
+
+}
 
 // added IDFT
 
@@ -159,4 +245,3 @@ void FFT_optimized(const std::vector<std::complex<float>> &x, \
     step_size *= 2;
   }
 }
-
