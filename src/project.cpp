@@ -43,6 +43,17 @@ int main(int argc, char* argv[])
 	else if (mode == 2){RF_Fs = 2400; IF_Fs = 240; audio_Fs = 44.1;}
 	else if (mode == 3){RF_Fs = 960; IF_Fs = 320; audio_Fs = 44.1;}
 
+	// Extracting IQ data from raw data
+	std::ifstream myData("../data/lab3_iq_samples/samples0.raw", std::ios::binary);
+	uint8_t value;
+	std::vector<float> iq_data;
+	char buf[sizeof(uint8_t)];
+	while (myData.read(buf, sizeof(buf)))		//Read 1byte of data and store in buf
+	{
+			memcpy(&value, buf, sizeof(uint8_t));					//Copy the byte from buf to value
+			iq_data.push_back(((float)value - 128)/128);	//Convert to 32-bit float
+	}
+
 	//~~~~~~~~~~~~~~~~~~~~~~~ Lab 3 Code ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	// binary files can be generated through the
 	// Python models from the "../model/" sub-folder
