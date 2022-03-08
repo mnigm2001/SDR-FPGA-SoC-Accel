@@ -9,6 +9,9 @@ Ontario, Canada
 #ifndef DY4_DY4_H
 #define DY4_DY4_H
 
+//Libraries for project.cpp
+#include <cstring>
+
 // some general and reusable stuff
 // our beloved PI constant
 #define PI 3.14159265358979323846

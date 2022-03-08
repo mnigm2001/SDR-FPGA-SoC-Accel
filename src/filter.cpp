@@ -38,3 +38,36 @@ void convolveFIR(std::vector<float> &y, const std::vector<float> &x, const std::
 		}
 	}
 }
+
+// Convolution of y using x and h with state saving
+void convolveBlockFIR(std::vector<float> &y, const std::vector<float> &x, const std::vector<float> &h, std::vector<float> &state)
+{
+	// allocate memory for the output (filtered) data
+	y.clear(); y.resize(x.size(), static_cast<float>(0));
+
+	for (unsigned int m=0; m<y.size(); m++){
+		for (unsigned int n=0; n<h.size(); n++){
+			if (m-n >= 0){ y[m]	+= h[n] * x[m-n]; }									//Using current block audio data i.e. xb for convolution
+			else{ y[m] += h[n] * state[m-n+state.size()]; }					//Using pervious block audio data for convolution
+		}
+	}
+
+	//Prepare next state
+	int k=0;
+	for (unsigned int i=x.size()-state.size(); i<x.size();i++){
+		state[k] = x[i];
+		k++;
+	}
+}
+
+// Function to downsample a vector by a factor ds_coeff
+void downsample(std::vector<float> &output, const std::vector<float> &input, const unsigned short int ds_coeff)
+{
+  // allocate memory for the output
+	output.clear(); output.resize(ceil(input.size()/static_cast<float> (ds_coeff)), 0.0);
+
+  for(unsigned int i = 0; i < output.size(); i++)
+  {
+    output[i] = input[i*ds_coeff];
+  }
+}

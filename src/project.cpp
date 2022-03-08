@@ -16,8 +16,8 @@ Ontario, Canada
 
 int main(int argc, char* argv[])
 {
-	int mode = 0;
 
+	int mode = 0;
 	//Set operating mode based on cmd line arguments
 	if(argc < 2){
 		std::cerr << "Operating in default mode 0:" << std::endl;
@@ -34,15 +34,6 @@ int main(int argc, char* argv[])
 		exit(1);
 	}
 
-	int RF_Fs, IF_Fs;	//SHOULD WE MAKE THEM ALL FLOAT?
-	float audio_Fs;
-
-	//Set Fs for each processing stage and mode
-	if(mode == 0){RF_Fs = 2400; IF_Fs = 240; audio_Fs = 48;}
-	else if (mode == 1){RF_Fs = 1440; IF_Fs = 288; audio_Fs = 48.0;}
-	else if (mode == 2){RF_Fs = 2400; IF_Fs = 240; audio_Fs = 44.1;}
-	else if (mode == 3){RF_Fs = 960; IF_Fs = 320; audio_Fs = 44.1;}
-
 	// Extracting IQ data from raw data
 	std::ifstream myData("../data/lab3_iq_samples/samples0.raw", std::ios::binary);
 	uint8_t value;
@@ -53,6 +44,68 @@ int main(int argc, char* argv[])
 			memcpy(&value, buf, sizeof(uint8_t));					//Copy the byte from buf to value
 			iq_data.push_back(((float)value - 128)/128);	//Convert to 32-bit float
 	}
+
+	int rf_Fs, if_fs;	//SHOULD WE MAKE THEM ALL FLOAT?
+	float audio_Fs;
+	//Set Fs for each processing stage and mode
+	if (mode == 1){ rf_Fs = 1440000; if_fs = 288000; audio_Fs = 48000.0; }
+	else if (mode == 2){ rf_Fs = 2400000; if_fs = 240000; audio_Fs = 44100.0; }
+	else if (mode == 3){ rf_Fs = 960000; if_fs = 320000; audio_Fs = 44100.0; }
+	else { rf_Fs = 2400000; if_fs = 240000; audio_Fs = 48000.0; }
+
+	int rf_Fc = 100000;
+	int rf_taps = 151;
+	int rf_decim = 10;
+
+	int audio_Fc = 16000;
+	int audio_taps = 101;
+	int audio_decim = 5;
+
+	// coefficients for the front-end low-pass filter
+	std::vector<float> rf_coeff;
+	impulseResponseLPF(rf_Fs, rf_Fc, rf_taps, rf_coeff);
+
+	// coefficients for the filter to extract mono audio, Fc=16k
+	std::vector<float> audio_coeff;
+	impulseResponseLPF(if_fs, 16000.0, audio_taps, audio_coeff);
+
+	// select a block_size that is a multiple of KB
+	// and a multiple of decimation factors
+	unsigned int block_size = 1024 * rf_decim * audio_decim * 2;
+	unsigned int block_count = 0;
+
+	// states for rf front-end processing
+
+	// states for Mono processing
+	std::vector<float> state_mono;
+	state_mono.resize(audio_taps-1, 0.0);
+
+	// if the number of samples in the last block is less than the block size
+	// it is fine to ignore the last few samples from the raw IQ file
+	while ((block_count+1)*block_size < iq_data.size())
+	{
+
+		//RF front end-processing
+		// filter to extract the FM channel (I samples are even, Q samples are odd)
+
+		// downsample the I/Q data from the FM channel
+
+		// FM demod
+		std::vector<float> fm_demod;
+
+		//Extracting Mono
+		// extract the mono audio data through filtering
+		std::vector<float> audio_filt;
+		convolveBlockFIR(audio_filt, fm_demod, audio_coeff, state_mono);
+
+		// downsample audio data
+		std::vector<float> audio_block;
+		downsample(audio_block, audio_filt, audio_decim);
+
+	}
+
+
+
 
 	//~~~~~~~~~~~~~~~~~~~~~~~ Lab 3 Code ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	// binary files can be generated through the
