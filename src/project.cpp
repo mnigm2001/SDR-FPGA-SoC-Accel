@@ -212,6 +212,8 @@ int main(int argc, char* argv[])
 		std::cout << "audio_filt decim end:"<< audio_block.back() << std::endl;
 	}
 
+	std::cout << "Run: gnuplot -e 'set terminal png size 1024,768' ../data/mono_psd.gnuplot > ../data/mono_psd.png\n";
+
 
 
 		//std::cout << "6" << std::endl;

@@ -75,8 +75,15 @@ void convolveBlockFIR(std::vector<float> &y, const std::vector<float> &x, const 
 // Convolution of y using x and h with state saving
 void convolveBlockFIR(std::vector<float> &y, const std::vector<float> &x, const std::vector<float> &h, std::vector<float> &state)
 {
+	//std::cout << "IN CONVOLVE" << std::endl;
+	//std::cout << "h size = " << x.size() << std::endl;
+	//std::cout << "x size = " << h.size() << std::endl;
+	//std::cout << "state size = " << state.size() << std::endl;
+	//std::cout << "audio_decim = " << audio_decim << std::endl;
+
 	// allocate memory for the output (filtered) data
-	y.clear(); y.resize(x.size(), static_cast<float>(0));
+	y.clear(); y.resize(x.size()/audio_decim, static_cast<float>(0));
+	//std::cout << "y size = " << y.size() << std::endl;
 
 	for (int m=0; m<y.size(); m++){
 		for (int n=0; n<h.size(); n++){
