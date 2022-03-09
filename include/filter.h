@@ -20,5 +20,7 @@ void convolveFIR(std::vector<float> &, const std::vector<float> &, const std::ve
 void convolveBlockFIR(std::vector<float> &, const std::vector<float> &, const std::vector<float> &,\
    std::vector<float> &state);
 void downsample(std::vector<float> &, const std::vector<float> &, const unsigned short int);
+void fmDemod(std::vector<float> &, const std::vector<float> &, const std::vector<float> &, float &, float &);
+
 
 #endif // DY4_FILTER_H

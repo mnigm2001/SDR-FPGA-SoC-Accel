@@ -75,23 +75,52 @@ int main(int argc, char* argv[])
 	unsigned int block_count = 0;
 
 	// states for rf front-end processing
+	float prev_i=0.0,prev_q=0.0;
+	std::vector<float> I_state;
+	I_state.resize(rf_taps-1, 0.0);
+	std::vector<float> Q_state;
+	Q_state.resize(rf_taps-1, 0.0);
+
+	std::vector<float> I;
+	std::vector<float> Q;
+	bool flag = false;
+	std::partition_copy(iq_data.begin(),
+											iq_data.end(),
+											std::back_inserter(I),
+											std::back_inserter(Q),
+											[&flag](int) { return flag = !flag; });
+
+	std::vector<float> I_in_block;
+  std::vector<float> Q_in_block;
+
 
 	// states for Mono processing
 	std::vector<float> state_mono;
 	state_mono.resize(audio_taps-1, 0.0);
 
+
 	// if the number of samples in the last block is less than the block size
 	// it is fine to ignore the last few samples from the raw IQ file
 	while ((block_count+1)*block_size < iq_data.size())
 	{
-
 		//RF front end-processing
 		// filter to extract the FM channel (I samples are even, Q samples are odd)
+		std::copy(I.begin() + block_count*block_size, I.begin() + (block_count+1)*block_size, I_in_block.begin());
+		std::copy(Q.begin() + block_count*block_size, Q.begin() + (block_count+1)*block_size, Q_in_block.begin());
 
+		std::vector<float> I_filt;
+		convolveBlockFIR(I_filt,I_in_block, rf_coeff, I_state);
+
+		std::vector<float> Q_filt;
+		convolveBlockFIR(Q_filt,Q_in_block, rf_coeff, Q_state);
 		// downsample the I/Q data from the FM channel
-
+		std::vector<float> I_decim;
+		std::vector<float> Q_decim;
+		downsample(I_decim,I_filt,rf_decim);
+		downsample(Q_decim,Q_filt,rf_decim);
 		// FM demod
 		std::vector<float> fm_demod;
+		fmDemod(fm_demod,I_decim,Q_decim,prev_i,prev_q);
 
 		//Extracting Mono
 		// extract the mono audio data through filtering
@@ -101,7 +130,6 @@ int main(int argc, char* argv[])
 		// downsample audio data
 		std::vector<float> audio_block;
 		downsample(audio_block, audio_filt, audio_decim);
-
 	}
 
 

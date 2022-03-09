@@ -60,6 +60,29 @@ void convolveBlockFIR(std::vector<float> &y, const std::vector<float> &x, const 
 	}
 }
 
+// fm demodulation function
+void fmDemod(std::vector<float> &fm_demod, const std::vector<float> &I, const std::vector<float> &Q, float &prev_i, float &prev_q)
+{
+	// allocate memory for the output
+	fm_demod.clear(); fm_demod.resize(I.size(), static_cast<float>(0));
+
+	for (unsigned int k=0; k<I.size(); k++){
+		if (I[k]*I[k]+Q[k]*Q[k]==0){
+			fm_demod[k]=0;
+		}else if(k!=0){
+			fm_demod[k]=(I[k]*(Q[k]-Q[k-1])-Q[k]*(I[k]-I[k-1]))/(I[k]*I[k]+Q[k]*Q[k]);
+		}else if(k==0){
+			fm_demod[k]=(I[k]*(Q[k]-prev_q)-Q[k]*(I[k]-prev_i))/(I[k]*I[k]+Q[k]*Q[k]);
+		}
+	}
+
+	//Prepare next state
+	prev_i=I.back();
+	prev_q=Q.back();
+}
+
+
+
 // Function to downsample a vector by a factor ds_coeff
 void downsample(std::vector<float> &output, const std::vector<float> &input, const unsigned short int ds_coeff)
 {

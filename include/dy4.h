@@ -11,6 +11,8 @@ Ontario, Canada
 
 //Libraries for project.cpp
 #include <cstring>
+#include <algorithm>
+
 
 // some general and reusable stuff
 // our beloved PI constant
