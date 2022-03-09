@@ -18,9 +18,10 @@ Ontario, Canada
 void impulseResponseLPF(float, float, unsigned short int, std::vector<float> &);
 void convolveFIR(std::vector<float> &, const std::vector<float> &, const std::vector<float> &);
 void convolveBlockFIR(std::vector<float> &, const std::vector<float> &, const std::vector<float> &,\
-   std::vector<float> &state);
+  std::vector<float> &);
 void downsample(std::vector<float> &, const std::vector<float> &, const unsigned short int);
 void fmDemod(std::vector<float> &, const std::vector<float> &, const std::vector<float> &, float &, float &);
+void setVec(const std::vector<float> &, std::vector<float> &, int , int , int mode=1);
 
 
 #endif // DY4_FILTER_H

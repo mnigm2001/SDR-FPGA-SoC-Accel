@@ -39,14 +39,47 @@ void convolveFIR(std::vector<float> &y, const std::vector<float> &x, const std::
 	}
 }
 
+/*
+// Convolution and downsampling of y using x and h with state saving
+void convolveBlockFIR(std::vector<float> &y, const std::vector<float> &x, const std::vector<float> &h, std::vector<float> &state, const unsigned int audio_decim)
+{
+	//std::cout << "IN CONVOLVE" << std::endl;
+	//std::cout << "h size = " << x.size() << std::endl;
+	//std::cout << "x size = " << h.size() << std::endl;
+	//std::cout << "state size = " << state.size() << std::endl;
+	//std::cout << "audio_decim = " << audio_decim << std::endl;
+
+	// allocate memory for the output (filtered) data
+	y.clear(); y.resize(x.size()/audio_decim, static_cast<float>(0));
+	//std::cout << "y size = " << y.size() << std::endl;
+
+	for (int m=0; m<x.size(); m+=audio_decim){
+			for (int n=0; n<h.size(); n++){
+
+				//std::cout << "m =" << m  << "\tn = " << n << "\t" ;
+				//std::cout << "m-n = " << m-n << "\tm/audio_decim = " << m/audio_decim << std::endl;
+
+				if (m-n >= 0){
+					//std::cout << "USING x"  << std::endl;
+					y[m/audio_decim]	+= h[n] * x[m-n];
+				}
+				else{
+					//std::cout << "USING STATE" << std::endl;
+					y[m/audio_decim] += h[n] * state[m-n+state.size()];
+				}
+
+			}
+	}
+}*/
+
 // Convolution of y using x and h with state saving
 void convolveBlockFIR(std::vector<float> &y, const std::vector<float> &x, const std::vector<float> &h, std::vector<float> &state)
 {
 	// allocate memory for the output (filtered) data
 	y.clear(); y.resize(x.size(), static_cast<float>(0));
 
-	for (unsigned int m=0; m<y.size(); m++){
-		for (unsigned int n=0; n<h.size(); n++){
+	for (int m=0; m<y.size(); m++){
+		for (int n=0; n<h.size(); n++){
 			if (m-n >= 0){ y[m]	+= h[n] * x[m-n]; }									//Using current block audio data i.e. xb for convolution
 			else{ y[m] += h[n] * state[m-n+state.size()]; }					//Using pervious block audio data for convolution
 		}
@@ -54,11 +87,24 @@ void convolveBlockFIR(std::vector<float> &y, const std::vector<float> &x, const 
 
 	//Prepare next state
 	int k=0;
-	for (unsigned int i=x.size()-state.size(); i<x.size();i++){
+	for (int i=x.size()-state.size(); i<x.size();i++){
 		state[k] = x[i];
 		k++;
 	}
 }
+
+// Function to downsample a vector by a factor ds_coeff
+void downsample(std::vector<float> &output, const std::vector<float> &input, const unsigned short int ds_coeff)
+{
+  // allocate memory for the output
+	output.clear(); output.resize(ceil(input.size()/static_cast<float> (ds_coeff)), 0.0);
+
+  for(unsigned int i = 0; i < output.size(); i++)
+  {
+    output[i] = input[i*ds_coeff];
+  }
+}
+
 
 // fm demodulation function
 void fmDemod(std::vector<float> &fm_demod, const std::vector<float> &I, const std::vector<float> &Q, float &prev_i, float &prev_q)
@@ -81,16 +127,22 @@ void fmDemod(std::vector<float> &fm_demod, const std::vector<float> &I, const st
 	prev_q=Q.back();
 }
 
-
-
-// Function to downsample a vector by a factor ds_coeff
-void downsample(std::vector<float> &output, const std::vector<float> &input, const unsigned short int ds_coeff)
+//Function to append sections of data from vector to another
+//The second vector start index is set to zero for mode 1, and the start index of first is zero for mode 2
+void setVec(const std::vector<float> &vec1, std::vector<float> &vec2, int begin, int end, unsigned short int mode)
 {
-  // allocate memory for the output
-	output.clear(); output.resize(ceil(input.size()/static_cast<float> (ds_coeff)), 0.0);
-
-  for(unsigned int i = 0; i < output.size(); i++)
-  {
-    output[i] = input[i*ds_coeff];
-  }
+	if(mode == 1){
+		int k=0;
+		for (int i=begin; i<end;i++){
+			vec2[k] = vec1[i];
+			k++;
+		}
+	}
+	else if(mode == 2){
+		int k=0;
+		for (int i=begin; i<end;i++){
+			vec2[i] = vec1[k];
+			k++;
+		}
+	}
 }

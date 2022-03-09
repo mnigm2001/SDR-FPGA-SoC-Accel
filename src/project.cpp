@@ -44,6 +44,7 @@ int main(int argc, char* argv[])
 			memcpy(&value, buf, sizeof(uint8_t));					//Copy the byte from buf to value
 			iq_data.push_back(((float)value - 128)/128);	//Convert to 32-bit float
 	}
+	std::cout << "iq_data size = " << iq_data.size() << std::endl;
 
 	int rf_Fs, if_fs;	//SHOULD WE MAKE THEM ALL FLOAT?
 	float audio_Fs;
@@ -67,15 +68,16 @@ int main(int argc, char* argv[])
 
 	// coefficients for the filter to extract mono audio, Fc=16k
 	std::vector<float> audio_coeff;
-	impulseResponseLPF(if_fs, 16000.0, audio_taps, audio_coeff);
+	impulseResponseLPF(if_fs, audio_Fc, rf_taps, audio_coeff);
 
 	// select a block_size that is a multiple of KB
 	// and a multiple of decimation factors
 	unsigned int block_size = 1024 * rf_decim * audio_decim * 2;
 	unsigned int block_count = 0;
+	std::cout << "block_size = " << block_size << std::endl;
 
 	// states for rf front-end processing
-	float prev_i=0.0,prev_q=0.0;
+	float prev_i=0.0, prev_q=0.0;
 	std::vector<float> I_state;
 	I_state.resize(rf_taps-1, 0.0);
 	std::vector<float> Q_state;
@@ -84,14 +86,17 @@ int main(int argc, char* argv[])
 	std::vector<float> I;
 	std::vector<float> Q;
 	bool flag = false;
+	//Seperate the IQ data into 2 vectors
 	std::partition_copy(iq_data.begin(),
 											iq_data.end(),
 											std::back_inserter(I),
 											std::back_inserter(Q),
 											[&flag](int) { return flag = !flag; });
 
-	std::vector<float> I_in_block;
-  std::vector<float> Q_in_block;
+	//
+	std::cout << "Q size = " << Q.size() << std::endl;
+	std::cout << "1" << std::endl;
+
 
 
 	// states for Mono processing
@@ -103,38 +108,148 @@ int main(int argc, char* argv[])
 	// it is fine to ignore the last few samples from the raw IQ file
 	while ((block_count+1)*block_size < iq_data.size())
 	{
-		//RF front end-processing
-		// filter to extract the FM channel (I samples are even, Q samples are odd)
-		std::copy(I.begin() + block_count*block_size, I.begin() + (block_count+1)*block_size, I_in_block.begin());
-		std::copy(Q.begin() + block_count*block_size, Q.begin() + (block_count+1)*block_size, Q_in_block.begin());
 
+		std::cout << "block_count = " << block_count << std::endl;
+		//std::cout << "I size = " << I.size() << std::endl;
+
+		//RF front end-processing
+		// Copy I and Q data blocks of size block_size
+		//std::cout << " from = " << block_count*block_size << std::endl;
+		//std::cout << " to " << (block_count+1)*block_size << std::endl;
+
+		//I_in_block.clear(); Q_in_block.clear();
+		//std::cout << " I_in_block size = " << I_in_block.size() << std::endl;
+		//std::cout << " Q_in_block size = " << Q_in_block.size() << std::endl;
+
+		std::vector<float> I_in_block;
+		std::vector<float> Q_in_block;
+		I_in_block.resize(block_size/2);
+		Q_in_block.resize(block_size/2);
+
+		std::copy(I.begin() + block_count*block_size/2, I.begin() + (block_count+1)*block_size/2, I_in_block.begin());
+		//std::cout << "BW" << std::endl;
+		//std::cout << "I only 0:"<< I_in_block[0] << std::endl;
+		//std::cout << "I only 1:"<< I_in_block[1] << std::endl;
+		//std::cout << "I only 2 :"<< I_in_block[2] << std::endl;
+
+		std::copy(Q.begin() + block_count*block_size/2, Q.begin() + (block_count+1)*block_size/2, Q_in_block.begin());
+		//std::cout << "2" << std::endl;
+
+		/*
+		if (block_count == 0 ){
+			printRealVector(I_in_block);
+			printRealVector(Q_in_block);
+		}*/
+
+		// filter to extract the FM channel (I samples are even, Q samples are odd)
 		std::vector<float> I_filt;
-		convolveBlockFIR(I_filt,I_in_block, rf_coeff, I_state);
+		convolveBlockFIR(I_filt, I_in_block, rf_coeff, I_state);
+
+		if (block_count==5){
+		std::cout << "I0 filt :"<< I_filt[0] << std::endl;
+		std::cout << "I1 filt :"<< I_filt[1] << std::endl;
+		std::cout << "I2 filt:"<< I_filt[2] << std::endl;
+		std::cout << "Iend filt:"<< I_filt.back() << std::endl;
+	}
+		std::vector<float> I_decim;
+		downsample(I_decim,I_filt,rf_decim);
+
+		if (block_count==5){
+		std::cout << "I0 decim :"<< I_decim[0] << std::endl;
+		std::cout << "I1 decim :"<< I_decim[1] << std::endl;
+		std::cout << "I2 decim:"<< I_decim[2] << std::endl;
+		std::cout << "Iend decim:"<< I_decim.back() << std::endl;
+	}
 
 		std::vector<float> Q_filt;
-		convolveBlockFIR(Q_filt,Q_in_block, rf_coeff, Q_state);
-		// downsample the I/Q data from the FM channel
-		std::vector<float> I_decim;
+		convolveBlockFIR(Q_filt, Q_in_block, rf_coeff, Q_state);
+
 		std::vector<float> Q_decim;
-		downsample(I_decim,I_filt,rf_decim);
 		downsample(Q_decim,Q_filt,rf_decim);
+
+
+
+		// downsample the I/Q data from the FM channel
+		//std::vector<float> I_decim;
+		//std::vector<float> Q_decim;
+		//downsample(I_decim,I_filt,rf_decim);
+		//downsample(Q_decim,Q_filt,rf_decim);
+		//std::cout << "4" << std::endl;
 		// FM demod
 		std::vector<float> fm_demod;
-		fmDemod(fm_demod,I_decim,Q_decim,prev_i,prev_q);
+		fmDemod(fm_demod, I_decim, Q_decim, prev_i, prev_q);
 
+		if (block_count==5){
+		std::cout << "Demod 0 :"<< fm_demod[0] << std::endl;
+		std::cout << "Demod 1 :"<< fm_demod[1] << std::endl;
+		std::cout << "Demod 2:"<< fm_demod[2] << std::endl;
+		std::cout << "Demod end:"<< fm_demod.back() << std::endl;
+	}
+
+
+		//std::cout << "9" << std::endl;
+		//std::cout << "5" << std::endl;
 		//Extracting Mono
 		// extract the mono audio data through filtering
 		std::vector<float> audio_filt;
 		convolveBlockFIR(audio_filt, fm_demod, audio_coeff, state_mono);
 
-		// downsample audio data
+		if (block_count==5){
+		std::cout << "audio_filt 0 :"<< audio_filt[0] << std::endl;
+		std::cout << "audio_filt 1 :"<< audio_filt[1] << std::endl;
+		std::cout << "audio_filt 2:"<< audio_filt[2] << std::endl;
+		std::cout << "audio_filt end:"<< audio_filt.back() << std::endl;
+	}
+
+
 		std::vector<float> audio_block;
-		downsample(audio_block, audio_filt, audio_decim);
+		downsample(audio_block,audio_filt,audio_decim);
+
+		if (block_count==5){
+		std::cout << "audio_filt decim 0 :"<< audio_block[0] << std::endl;
+		std::cout << "audio_filt decim 1 :"<< audio_block[1] << std::endl;
+		std::cout << "audio_filt decim 2:"<< audio_block[2] << std::endl;
+		std::cout << "audio_filt decim end:"<< audio_block.back() << std::endl;
 	}
 
 
 
+		//std::cout << "6" << std::endl;
 
+		if((block_count >= 10) && (block_count < 11)){
+			//Plot PSD of block after FM demodulation
+			// estimate the PSD of the block
+			std::vector<float> freq, psd_est;
+			estimatePSD(freq, psd_est, fm_demod, 240);		//rf_fs *
+			// generate an index vector to be used by logVector on the X axis
+			std::vector<float> vector_index;
+			genIndexVector(vector_index, fm_demod.size());
+			// log the PSD data
+			logVector("mono_demod", vector_index, fm_demod);
+
+			//Plot PSD of block after extracting mono
+			// estimate the PSD of the block
+			freq.clear(); psd_est.clear();
+			estimatePSD(freq, psd_est, audio_block, 240);		//240??XX
+			// generate an index vector to be used by logVector on the X axis
+			vector_index.clear();
+			genIndexVector(vector_index, audio_block.size());
+			// log the PSD data
+			logVector("mono_filt", vector_index, audio_block);
+
+		}
+		 block_count++;
+	}
+
+	std::cout << "Run: gnuplot -e 'set terminal png size 1024,768' ../data/mono_psd.gnuplot > ../data/mono_psd.png\n";
+
+
+
+
+
+
+
+	/*
 	//~~~~~~~~~~~~~~~~~~~~~~~ Lab 3 Code ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 	// binary files can be generated through the
 	// Python models from the "../model/" sub-folder
@@ -196,6 +311,6 @@ int main(int argc, char* argv[])
 
 	// naturally, you can comment the line below once you are comfortable to run GNU plot
 	std::cout << "Run: gnuplot -e 'set terminal png size 1024,768' ../data/example.gnuplot > ../data/example.png\n";
-
+	*/
 	return 0;
 }

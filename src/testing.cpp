@@ -1,0 +1,163 @@
+#include <iostream>
+#include <fstream>
+#include <cstring>
+#include <vector>
+#include <cmath>
+using namespace std;
+
+
+void printRealVector(const std::vector<float> &x)
+{
+	std::cout << "Printing float vector of size " << x.size() << "\n";
+	for (unsigned int i = 0; i < x.size(); i++)
+		std::cout << x[i] << " ";
+	std::cout << "\n";
+}
+
+// assumes data in the raw binary file is in 32-bit float format
+void readBinData(const std::string in_fname, std::vector<float> &bin_data)
+{
+	std::ifstream fdin(in_fname, std::ios::binary);
+	if(!fdin) {
+		std::cout << "File " << in_fname << " not found ... exiting\n";
+		exit(1);
+	} else {
+		std::cout << "Reading raw binary from \"" << in_fname << "\"\n";
+	}
+	fdin.seekg(0, std::ios::end);
+	const unsigned int num_samples = fdin.tellg() / sizeof(uint8_t);
+  cout << num_samples << endl;
+
+	bin_data.resize(num_samples);
+	fdin.seekg(0, std::ios::beg);
+	fdin.read(reinterpret_cast<char*>(&bin_data[0]), sizeof(uint8_t));
+	fdin.close();
+}
+
+void downsample(std::vector<float> &output, const std::vector<float> &input, int ds_coeff)
+{
+
+  /*
+  // allocate memory for the output (filtered) data
+  output.clear(); output.resize(ceil(input.size()/static_cast<float> (ds_coeff)), 0.0);
+  cout << "input size = " << input.size() << "  output size = " << output.size() << endl;
+
+  int k=0;
+  for (unsigned int i=0;i<input.size();i=i+ds_coeff){
+    cout << "i= " << i << "  k= " << k << endl;
+    cout << "input =" << input[i] << endl;
+    output[k] = input[i];
+    k++;
+  }*/
+
+  output.clear(); output.resize(ceil(input.size()/static_cast<float> (ds_coeff)), 0.0);
+  cout << "input size = " << input.size() << "  output size = " << output.size() << endl;
+  for(unsigned int i = 0; i < output.size(); i++)
+  {
+    cout << "i= " << i << endl;
+    cout << "input =" << input[i] << endl;
+    output[i] = input[i*ds_coeff];
+  }
+}
+
+void setVec(const std::vector<float> &vec1, std::vector<float> &vec2, int begin, int end, int mode=1){
+	if(mode == 1){
+		int k=0;
+		for (int i=begin; i<end;i++){
+			vec2[k] = vec1[i];
+			k++;
+		}
+	}
+	else if(mode == 2){
+		int k=0;
+		for (int i=begin; i<end;i++){
+			vec2[i] = vec1[k];
+			k++;
+		}
+	}
+}
+
+// Convolution of y using x and h with state saving
+void convolveBlockFIR(std::vector<float> &y, const std::vector<float> &x, const std::vector<float> &h, std::vector<float> &state, const unsigned int audio_decim)
+{
+	// allocate memory for the output (filtered) data
+	y.clear(); y.resize(x.size()/audio_decim, static_cast<float>(0));
+	printRealVector(x);
+	cout << "y_size = " << y.size() << "\th_size = " << h.size() << endl;
+
+	for (unsigned int m=0; m<x.size(); m+=audio_decim){
+
+			for (unsigned int n=0; n<h.size(); n++){
+				cout << "m =" << m  << "\tn = " << n << "\t" ;
+				cout << "m-n = " << m-n << "\tm/audio_decim = " << m/audio_decim << endl;
+				if (m-n >= 0){
+					y[m/audio_decim]	+= h[n] * x[m-n];
+					cout << "y = " << y[m/audio_decim] << "\th = " << h[n] << \
+					"\tx = " << x[m-n] << "\n\n";
+				}
+				else{
+					y[m/audio_decim] += h[n] * state[m-n+state.size()];
+					cout << "y = " << y[m/audio_decim] << "\th = " << h[n] << \
+					"\tstate = " << state[m-n+state.size()] << "\n\n";
+				}
+			}
+	}
+
+	setVec(x, state, x.size()-state.size(), x.size(), 1);
+}
+
+int main() {
+    /*
+    ifstream myData("../data/lab3_iq_samples/samples0.raw", ios::binary);
+    uint8_t value;
+    std::vector<float> raw_data;
+
+    int i = 0;
+    char buf[sizeof(uint8_t)];
+
+    int printCount = 0;
+
+    while (myData.read(buf, sizeof(buf)))
+    {
+      if(printCount <= 10){
+        cout <<  "buf =" << buf << endl;
+        memcpy(&value, buf, sizeof(uint8_t));
+        cout << value << " " ;
+        raw_data.push_back(((float)value - 128)/128);
+        i++;
+        printCount++;
+      }
+
+      /*
+        memcpy(&value, buf, sizeof(uint8_t));
+        raw_data.push_back(((float)value - 128)/128);
+        i++;*/
+    //}
+
+    //cout << endl << "Total count: " << i << endl;
+    //printRealVector(raw_data);
+
+    /*
+    std::vector<float> raw_data;
+    const std::string in_fname = "../data/lab3_iq_samples/samples0.raw";
+    readBinData(in_fname,raw_data);
+    printRealVector(raw_data);*/
+
+    // ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+		/*
+    std::vector<float> data = {1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0,9.0,10.0};
+    std::vector<float> output;
+    int ds_coeff = 3;
+    downsample(output, data, 3);
+    printRealVector(output);*/
+
+		std::vector<float> x = {8.0, 13.0, 9.0, 5.0, 2.0, 17.0, 28.0, 4.0, 14.0};
+		std::vector<float> h = {0.25, 0.5, 0.25};
+		std::vector<float> y;
+		std::vector<float> state = {0.0, 0.0};
+		convolveBlockFIR(y, x, h, state, 4);
+		printRealVector(y);
+
+
+}
