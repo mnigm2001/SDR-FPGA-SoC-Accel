@@ -82,6 +82,10 @@ void estimatePSD(std::vector<float> &freq, std::vector<float> &psd_est, const st
 
 		// compute the Fourier transform using the built-in FFT from numpy
 		std::vector<std::complex<float>> Xf;
+		//std::vector<std::complex<float>> twiddles;
+		//compute_twiddles(twiddles);
+		//FFT_optimized(windowed_samples, Xf, twiddles);
+
 		DFT(windowed_samples, Xf);
 
 		// since input is real, we keep only the positive half of the spectrum
@@ -159,6 +163,7 @@ unsigned int bit_reversal(unsigned int x, unsigned char bit_size) {
 }
 
 void compute_twiddles(std::vector<std::complex<float>> &twiddles) {
+	std::cout << "(int)twiddles.size() = " << (int)twiddles.size() << std::endl;
   for (int k=0; k<(int)twiddles.size(); k++) {
       std::complex<float> expval(0.0, -2*PI*float(k)/ NFFT);
       twiddles[k] = std::exp(expval);
@@ -226,11 +231,16 @@ void FFT_optimized(const std::vector<std::complex<float>> &x, \
   std::vector<std::complex<float>> &Xf, \
   const std::vector<std::complex<float>> &twiddles) {
 
+	std::cout << "9" << std::endl;
+	//printComplexVector(x);
+	//printComplexVector(Xf);
+	//printComplexVector(twiddles);
+
   unsigned char no_levels = (unsigned char)std::log2((float)x.size());
   for (unsigned int i=0; i<x.size(); i++) {
     Xf[i] = x[bit_reversal(i, no_levels)];
   }
-
+	std::cout << "10" << std::endl;
   unsigned int step_size = 1;
 
   std::complex<float> tmp;
@@ -244,4 +254,5 @@ void FFT_optimized(const std::vector<std::complex<float>> &x, \
     }
     step_size *= 2;
   }
+	std::cout << "11" << std::endl;
 }
