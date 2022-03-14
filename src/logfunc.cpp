@@ -25,7 +25,7 @@ void logVector(const std::string filename, \
 	const std::vector<float> &y)
 {
 	// write data in text format to be parsed by gnuplot (change as needed)
-	const std::string dat_filename = "../data/" + filename + ".dat";
+	const std::string dat_filename = "../data/Graphing/" + filename + ".dat";
 	std::fstream fd;
 	fd.open(dat_filename, std::ios::out);
 	fd << "#\tx_axis\ty_axis\n";
@@ -38,6 +38,6 @@ void logVector(const std::string filename, \
 			fd << y[i];
 		fd << "\n";
 	}
-	std::cout << "Generated " << dat_filename << " to be used by gnuplot\n";
+	//std::cout << "Generated " << dat_filename << " to be used by gnuplot\n";
 	fd.close();
 }

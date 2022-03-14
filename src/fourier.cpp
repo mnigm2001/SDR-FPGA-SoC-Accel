@@ -9,6 +9,7 @@ Ontario, Canada
 // source code for Fourier-family of functions
 #include "dy4.h"
 #include "fourier.h"
+#include "iofunc.h"
 
 // just DFT function (no FFT yet)
 void DFT(const std::vector<float> &x, std::vector<std::complex<float>> &Xf) {
@@ -47,7 +48,6 @@ void estimatePSD(std::vector<float> &freq, std::vector<float> &psd_est, const st
 	int freq_bins = NFFT;
 	// frequency increment (or resolution of the frequency bins)
 	float df = Fs/freq_bins;
-	printf("df = %f \n",df);
 
 	// create the frequency vector to be used on the X axis
  	// for plotting the PSD on the Y axis (only positive freq)
@@ -122,6 +122,8 @@ void estimatePSD(std::vector<float> &freq, std::vector<float> &psd_est, const st
 		// compute the estimate for each bin
 		psd_est[k] = psd_est[k]/no_segments;
 	}
+	//std::cout << "psd_size = " << psd_est.size() << std::endl;
+	//printRealVector(psd_est);
 
 }
 

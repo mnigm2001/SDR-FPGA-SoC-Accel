@@ -25,4 +25,7 @@ void readBinData(const std::string, std::vector<float> &);
 
 void writeBinData(const std::string, const std::vector<float> &);
 
+void write_audio_data(const std::string out_fname, const std::vector<float> &audio_left, const std::vector<float> &audio_right);
+
+void printFirstLast(const std::vector<float> &, const char*);
 #endif // DY4_IOFUNC_H

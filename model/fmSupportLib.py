@@ -32,14 +32,27 @@ def lpFilter(h, x):
 	return y
 
 #This function computes the convolution for a given block of data
-def lpBlockFilter(h, x, state):
+def lpBlockFilter(h, x, state, printData):
 	y = np.zeros(len(x))
+
+	#if(printData):
+	#	print("x = ", x, end='\n')
+	#	print("h = ", h, end='\n')
 	for n in range(len(y)):
 		for k in range(len(h)):
+
+			#if (printData and (n==0) and (k<10)):
+			#	print("n = ", n, "\tk = ", k, "\tn-k = ", n-k, end='\n')
+
 			if n-k >= 0:									#Using current block audio data i.e. xb for convolution
 				y[n] += h[k] * x[n-k]
+			#	if (printData and (n==0) and (k<10)):
+			#		print("X\ty = ", y[n], "\th = ", h[k], "\tx = ", x[n-k], end='\n\n')
 			else:
 				y[n] += h[k] * state[n-k+len(state)]		#Using pervious block audio data for convolution
+			#	if (printData and (n==0) and (k<10)):
+			#		print("STATE\ty = ", y[n], "\th = ", h[k], "\tstate = ", state[n-k+len(state)], end='\n\n')
+
 	#Prepare state for next block
 	state = x[len(x)-len(state):len(x)]
 	return y, state
@@ -206,6 +219,8 @@ def estimatePSD(samples, NFFT, Fs):
 			psd_est[k] += psd_list[k + l*int(freq_bins/2)]
 		# compute the estimate for each bin
 		psd_est[k] = psd_est[k] / no_segments
+	print("psd_est size = ",len(psd_est), end='\n')
+	print("psd_est = ",psd_est, end='\n')
 
 	# the frequency vector and PSD estimate
 	return freq, psd_est
@@ -221,14 +236,14 @@ def fmPlotPSD(ax, samples, Fs, height, title):
 	x_min = 0
 	y_max = 10
 	y_min = y_max-100*height
-	ax.psd(samples, NFFT=512, Fs=Fs)
+	#ax.psd(samples, NFFT=512, Fs=Fs)
 	#
 	# below is the custom PSD estimate, which is based on the Bartlett method
 	# it less accurate than the PSD from matplotlib, however it is sufficient
 	# to help us visualize the power spectra on the acquired/filtered data
 	#
-	# freq, my_psd = estimatePSD(samples, NFFT=512, Fs=Fs)
-	# ax.plot(freq, my_psd)
+	freq, my_psd = estimatePSD(samples, NFFT=512, Fs=Fs)
+	ax.plot(freq, my_psd)
 	#
 	ax.set_xlim([x_min, x_max])
 	ax.set_ylim([y_min, y_max])

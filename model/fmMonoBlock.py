@@ -33,6 +33,8 @@ audio_Fc = 16e3
 # in-lab (il_vs_th = 0) vs takehome (il_vs_th = 1)
 il_vs_th = 1
 
+
+
 if __name__ == "__main__":
 
 	# read the raw IQ data from the recorded file
@@ -79,13 +81,21 @@ if __name__ == "__main__":
 	# audio buffer that stores all the audio blocks
 	audio_data = np.array([]) # used to concatenate filtered blocks (audio data)
 
+	printData = False
+	test_block = 10
+
 	# if the number of samples in the last block is less than the block size
 	# it is fine to ignore the last few samples from the raw IQ file
 	while (block_count+1)*block_size < len(iq_data):
 
 		# if you wish to have shorter runtimes while troubleshooting
 		# you can control the above loop exit condition as you see fit
-		print('Processing block ' + str(block_count))
+		if(block_count == test_block):
+			print('Processing block ' + str(block_count))
+			printData = False
+		else:
+			printData = False
+
 
 		# filter to extract the FM channel (I samples are even, Q samples are odd)
 		i_filt, state_i_lpf_100k = signal.lfilter(rf_coeff, 1.0, \
@@ -95,9 +105,15 @@ if __name__ == "__main__":
 				iq_data[(block_count)*block_size+1:(block_count+1)*block_size:2],
 				zi=state_q_lpf_100k)
 
+		if(block_count == test_block):
+			print("Filtered FR-end ", i_filt, end='\n')
+
 		# downsample the I/Q data from the FM channel
 		i_ds = i_filt[::rf_decim]
 		q_ds = q_filt[::rf_decim]
+
+		if(block_count == test_block):
+			print("Down Sampled FR-end", i_ds, end='\n')
 
 		# FM demodulator
 		if il_vs_th == 0:
@@ -114,6 +130,9 @@ if __name__ == "__main__":
 			fm_demod, state_IQ = compEffDemod(i_ds, q_ds, state_IQ)
 			#fm_demod, state_phase = fmDemodArctan(i_ds, q_ds, state_phase)
 
+		if(block_count == test_block):
+			print("fmDemod", fm_demod, end='\n')
+
 		# extract the mono audio data through filtering
 		if il_vs_th == 0:
 			# to be updated by you during the in-lab session based on lfilter
@@ -124,11 +143,17 @@ if __name__ == "__main__":
 		else:
 			# to be updated by you for the takehome exercise
 			# with your own code for BLOCK convolution
-			audio_filt, state_mono = lpBlockFilter(audio_coeff, fm_demod, state_mono)
+			audio_filt, state_mono = lpBlockFilter(audio_coeff, fm_demod, state_mono, printData)
+
+		if(block_count == test_block):
+			print("Filtered Mono Audio", audio_filt, end='\n')
 
 		# downsample audio data
 		# to be updated by you during in-lab (same code for takehome)
 		audio_block = audio_filt[::audio_decim]
+
+		if(block_count == test_block):
+			print("Down Sampled Mono Audio", audio_block, end='\n')
 
 		# concatenate the most recently processed audio_block
 		# to the previous blocks stored already in audio_data
@@ -136,15 +161,16 @@ if __name__ == "__main__":
 		audio_data = np.concatenate((audio_data, audio_block))
 		#
 
+
 		# to save runtime select the range of blocks to log data
 		# this includes both saving binary files as well plotting PSD
 		# below we assume we want to plot for graphs for blocks 10 and 11
-		if block_count >= 10 and block_count < 12:
+		if block_count >= 1 and block_count < 2:
 
-			print("fm_demod size= ", len(fm_demod), end='\n')
-			print("audio_filt size= ", len(audio_filt), end='\n')
-			print("audio_data size= ", len(audio_data), end='\n')
-			print("audio_data = ", audio_data[0:30], end='\n')
+			#print("fm_demod size= ", len(fm_demod), end='\n')
+			#print("audio_filt size= ", len(audio_filt), end='\n')
+			#print("audio_data size= ", len(audio_data), end='\n')
+			#print("audio_data = ", audio_data[0:30], end='\n')
 
 			# plot PSD of selected block after FM demodulation
 			ax0.clear()
@@ -166,12 +192,14 @@ if __name__ == "__main__":
 
 		block_count += 1
 
+	print("audio_data size = ", len(audio_data), end='\n')
+	print("audio_data = ", audio_data, end='\n')
 	print('Finished processing all the blocks from the recorded I/Q samples')
 
 	# write audio data to file
-	out_fname = "../data/fmMonoBlock.wav"
-	wavfile.write(out_fname, int(audio_Fs), np.int16((audio_data/2)*32767))
-	print("Written audio samples to \"" + out_fname + "\" in signed 16-bit format")
+	#out_fname = "../data/fmMonoBlock.wav"
+	#wavfile.write(out_fname, int(audio_Fs), np.int16((audio_data/2)*32767))
+	#print("Written audio samples to \"" + out_fname + "\" in signed 16-bit format")
 
 	# uncomment assuming you wish to show some plots
-	plt.show()
+	# plt.show()

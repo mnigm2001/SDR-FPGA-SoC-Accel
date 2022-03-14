@@ -8,6 +8,7 @@ Ontario, Canada
 
 #include "dy4.h"
 #include "filter.h"
+#include "iofunc.h"
 
 // function to compute the impulse response "h" based on the sinc function
 void impulseResponseLPF(float Fs, float Fc, unsigned short int num_taps, std::vector<float> &h)
@@ -39,9 +40,9 @@ void convolveFIR(std::vector<float> &y, const std::vector<float> &x, const std::
 	}
 }
 
-/*
+
 // Convolution and downsampling of y using x and h with state saving
-void convolveBlockFIR(std::vector<float> &y, const std::vector<float> &x, const std::vector<float> &h, std::vector<float> &state, const unsigned int audio_decim)
+void convolveBlockFFIR(std::vector<float> &y, const std::vector<float> &x, const std::vector<float> &h, std::vector<float> &state, const unsigned int audio_decim)
 {
 	//std::cout << "IN CONVOLVE" << std::endl;
 	//std::cout << "h size = " << x.size() << std::endl;
@@ -70,25 +71,57 @@ void convolveBlockFIR(std::vector<float> &y, const std::vector<float> &x, const 
 
 			}
 	}
-}*/
+
+	//Prepare next state
+	int k=0;
+	for (int i=x.size()-state.size(); i<x.size();i++){
+		state[k] = x[i];
+		k++;
+	}
+}
+
+/*
+#This function computes the convolution for a given block of data
+def lpBlockFilter(h, x, state):
+	y = np.zeros(len(x))
+	for n in range(len(y)):
+		for k in range(len(h)):
+			if n-k >= 0:									#Using current block audio data i.e. xb for convolution
+				y[n] += h[k] * x[n-k]
+			else:
+				y[n] += h[k] * state[n-k+len(state)]		#Using pervious block audio data for convolution
+	#Prepare state for next block
+	state = x[len(x)-len(state):len(x)]
+	return y, state
+*/
 
 // Convolution of y using x and h with state saving
-void convolveBlockFIR(std::vector<float> &y, const std::vector<float> &x, const std::vector<float> &h, std::vector<float> &state)
+void convolveBlockFIR(std::vector<float> &y, const std::vector<float> &x, const std::vector<float> &h, \
+	std::vector<float> &state, bool printData)
 {
-	//std::cout << "IN CONVOLVE" << std::endl;
-	//std::cout << "h size = " << x.size() << std::endl;
-	//std::cout << "x size = " << h.size() << std::endl;
-	//std::cout << "state size = " << state.size() << std::endl;
-	//std::cout << "audio_decim = " << audio_decim << std::endl;
-
 	// allocate memory for the output (filtered) data
-	y.clear(); y.resize(x.size()/audio_decim, static_cast<float>(0));
-	//std::cout << "y size = " << y.size() << std::endl;
+	y.clear(); y.resize(x.size(), static_cast<float>(0));
+	if(printData){
+		printFirstLast(x, "x");
+		printFirstLast(h, "h");
+	}
 
-	for (int m=0; m<y.size(); m++){
-		for (int n=0; n<h.size(); n++){
-			if (m-n >= 0){ y[m]	+= h[n] * x[m-n]; }									//Using current block audio data i.e. xb for convolution
-			else{ y[m] += h[n] * state[m-n+state.size()]; }					//Using pervious block audio data for convolution
+	for (int n=0; n<y.size(); n++){
+		for (int k=0; k<h.size(); k++){
+
+			if (printData && (n==0) && (k<10))
+				std::cout << "n =" << n  << "\tk = " << k << "\tn-k = " << n-k << std::endl;
+
+			if (n-k >= 0){
+				y[n]	+= h[k] * x[n-k];
+				if (printData && (n==0) && (k<10))
+				std::cout << "X\ty = " << y[n] << "\th = " << h[k] <<	"\tx = " << x[n-k] << "\n\n";
+			}									//Using current block audio data i.e. xb for convolution
+			else{
+				y[n] += h[k] * state[n-k+state.size()];
+				if (printData && (n==0) && (k<10))
+					std::cout << "STATE\ty = " << y[n] << "\th = " << h[k] << "\tstate = " << state[n-k+state.size()] << "\n\n";
+			}					//Using pervious block audio data for convolution
 		}
 	}
 
