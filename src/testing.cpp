@@ -152,12 +152,38 @@ int main() {
     downsample(output, data, 3);
     printRealVector(output);*/
 
+		/*
 		std::vector<float> x = {8.0, 13.0, 9.0, 5.0, 2.0, 17.0, 28.0, 4.0, 14.0};
 		std::vector<float> h = {0.25, 0.5, 0.25};
 		std::vector<float> y;
 		std::vector<float> state = {0.0, 0.0};
 		convolveBlockFIR(y, x, h, state, 4);
-		printRealVector(y);
+		printRealVector(y);*/
+
+		std::cout << "Writing" << endl;
+		int block_size = 3;
+		std::vector<float> audio_filt = {-0.45, -0.61};
+		//Write block
+		std::vector<short int> wav_data(audio_filt.size());
+		for ( unsigned int k=0; k<audio_filt.size(); k++){
+			cout << " k = " << k << endl;
+			if (std::isnan(audio_filt[k])) {
+				cout << "NOT A NUMBER " << endl;
+				wav_data[k] = 0;
+			}
+			else {
+				cout << "A number" << endl;
+				cout << "audio_filt = " << audio_filt[k] << " casted value = " << static_cast<short int> (audio_filt[k] * 16384) << endl;
+				printf("PRINTF: casted number = %c\n", static_cast<short int> (audio_filt[k] * 16384));
+				wav_data[k] = static_cast<short int> (audio_filt[k] * 16384);
+			}
+		}
+
+		std::cerr << "Printing float vector of size " << wav_data.size() << "\n";
+		for (unsigned int i = 0; i < wav_data.size(); i++)
+			std::cerr << wav_data[i] << " ";
+		std::cerr << "\n";
+		fwrite(&wav_data[0], sizeof(short int), wav_data.size(), stdout);
 
 
 }

@@ -122,7 +122,7 @@ void estimatePSD(std::vector<float> &freq, std::vector<float> &psd_est, const st
 		// compute the estimate for each bin
 		psd_est[k] = psd_est[k]/no_segments;
 	}
-	//std::cout << "psd_size = " << psd_est.size() << std::endl;
+	//std::cerr << "psd_size = " << psd_est.size() << std::endl;
 	//printRealVector(psd_est);
 
 }

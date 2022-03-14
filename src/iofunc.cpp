@@ -13,18 +13,18 @@ Ontario, Canada
 // or to read from/write to binary files in 32-bit float format
 void printRealVector(const std::vector<float> &x)
 {
-	std::cout << "Printing float vector of size " << x.size() << "\n";
+	std::cerr << "Printing float vector of size " << x.size() << "\n";
 	for (unsigned int i = 0; i < x.size(); i++)
-		std::cout << x[i] << " ";
-	std::cout << "\n";
+		std::cerr << x[i] << " ";
+	std::cerr << "\n";
 }
 
 void printComplexVector(const std::vector<std::complex<float>> &X)
 {
-	std::cout << "Printing complex vector of size " << X.size() << "\n";
+	std::cerr << "Printing complex vector of size " << X.size() << "\n";
 	for (unsigned int i = 0; i < X.size(); i++)
-		std::cout << X[i] << " ";
-	std::cout << "\n";
+		std::cerr << X[i] << " ";
+	std::cerr << "\n";
 }
 
 // assumes data in the raw binary file is in 32-bit float format
@@ -32,10 +32,10 @@ void readBinData(const std::string in_fname, std::vector<float> &bin_data)
 {
 	std::ifstream fdin(in_fname, std::ios::binary);
 	if(!fdin) {
-		std::cout << "File " << in_fname << " not found ... exiting\n";
+		std::cerr << "File " << in_fname << " not found ... exiting\n";
 		exit(1);
 	} else {
-		std::cout << "Reading raw binary from \"" << in_fname << "\"\n";
+		std::cerr << "Reading raw binary from \"" << in_fname << "\"\n";
 	}
 	fdin.seekg(0, std::ios::end);
 	const unsigned int num_samples = fdin.tellg() / sizeof(float);
@@ -49,7 +49,7 @@ void readBinData(const std::string in_fname, std::vector<float> &bin_data)
 // assumes data in the raw binary file is 32-bit float format
 void writeBinData(const std::string out_fname, const std::vector<float> &bin_data)
 {
-	std::cout << "Writing raw binary to \"" << out_fname << "\"\n";
+	std::cerr << "Writing raw binary to \"" << out_fname << "\"\n";
 	std::ofstream fdout(out_fname, std::ios::binary);
 	for (unsigned int i=0; i<bin_data.size(); i++) {
 		fdout.write(reinterpret_cast<const char*>(&bin_data[i]),\
@@ -66,11 +66,11 @@ void write_audio_data(const std::string out_fname, const std::vector<float> &aud
 {
 	// file descriptor for the output to be written
 	if (audio_left.size() != audio_right.size()) {
-		std::cout << "Something got messed up with audio channels\n";
-		std::cout << "They must have the same size ... exiting\n";
+		std::cerr << "Something got messed up with audio channels\n";
+		std::cerr << "They must have the same size ... exiting\n";
 		exit(1);
 	} else {
-		std::cout << "Writing raw audio to \"" << out_fname << "\"\n";
+		std::cerr << "Writing raw audio to \"" << out_fname << "\"\n";
 	}
 	std::ofstream fdout(out_fname, std::ios::binary);
 	for (unsigned int i=0; i<audio_left.size(); i++) {
@@ -87,12 +87,12 @@ void write_audio_data(const std::string out_fname, const std::vector<float> &aud
 
 //This function prints the first and last 3 values within a given vector
 void printFirstLast(const std::vector<float> &vector, const char* vector_name){
-	std::cout << vector_name << " = ["<< vector[0];
-	std::cout << ", "<< vector[1];
-	std::cout << ", "<< vector[2];
-	std::cout << ", ... , "<< vector[vector.size()-3];
-	std::cout << ", "<< vector[vector.size()-2];
-	std::cout << ", "<< vector[vector.size()-1] << " ]" << std::endl;
+	std::cerr << vector_name << " = ["<< vector[0];
+	std::cerr << ", "<< vector[1];
+	std::cerr << ", "<< vector[2];
+	std::cerr << ", ... , "<< vector[vector.size()-3];
+	std::cerr << ", "<< vector[vector.size()-2];
+	std::cerr << ", "<< vector[vector.size()-1] << " ]" << std::endl;
 }
 
 //
