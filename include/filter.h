@@ -18,7 +18,7 @@ Ontario, Canada
 void impulseResponseLPF(float, float, unsigned short int, std::vector<float> &);
 void convolveFIR(std::vector<float> &, const std::vector<float> &, const std::vector<float> &);
 void convolveBlockFIR(std::vector<float> &, const std::vector<float> &, const std::vector<float> &, \
-  std::vector<float> &, bool );
+  std::vector<float> &);
 void convolveBlockFFIR(std::vector<float> &, const std::vector<float> &, const std::vector<float> &,\
   std::vector<float> &, const unsigned int );
 void downsample(std::vector<float> &, const std::vector<float> &, const unsigned short int);

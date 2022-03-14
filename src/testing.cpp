@@ -85,9 +85,9 @@ void convolveBlockFIR(std::vector<float> &y, const std::vector<float> &x, const 
 	printRealVector(x);
 	cout << "y_size = " << y.size() << "\th_size = " << h.size() << endl;
 
-	for (unsigned int m=0; m<x.size(); m+=audio_decim){
+	for (unsigned int m=0; m<(int)x.size(); m+=audio_decim){
 
-			for (unsigned int n=0; n<h.size(); n++){
+			for (unsigned int n=0; n<(int)h.size(); n++){
 				cout << "m =" << m  << "\tn = " << n << "\t" ;
 				cout << "m-n = " << m-n << "\tm/audio_decim = " << m/audio_decim << endl;
 				if (m-n >= 0){
@@ -152,14 +152,15 @@ int main() {
     downsample(output, data, 3);
     printRealVector(output);*/
 
-		/*
+
 		std::vector<float> x = {8.0, 13.0, 9.0, 5.0, 2.0, 17.0, 28.0, 4.0, 14.0};
 		std::vector<float> h = {0.25, 0.5, 0.25};
 		std::vector<float> y;
 		std::vector<float> state = {0.0, 0.0};
 		convolveBlockFIR(y, x, h, state, 4);
-		printRealVector(y);*/
+		printRealVector(y);
 
+		/*
 		std::cout << "Writing" << endl;
 		int block_size = 3;
 		std::vector<float> audio_filt = {-0.45, -0.61};
@@ -183,7 +184,7 @@ int main() {
 		for (unsigned int i = 0; i < wav_data.size(); i++)
 			std::cerr << wav_data[i] << " ";
 		std::cerr << "\n";
-		fwrite(&wav_data[0], sizeof(short int), wav_data.size(), stdout);
+		fwrite(&wav_data[0], sizeof(short int), wav_data.size(), stdout);*/
 
 
 }

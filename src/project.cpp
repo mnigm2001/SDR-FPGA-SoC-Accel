@@ -26,6 +26,7 @@ int main(int argc, char* argv[])
 		if(mode > 3){
 			std::cerr << "Wrong mode " << mode << std::endl;
 			exit(1);}
+		else { std::cerr << "Operating in mode:" << mode << std::endl; }
 	}else {
 		std::cerr << "Usage: " << argv[0] << std::endl;
 		std::cerr << "or " << std::endl;
@@ -148,6 +149,7 @@ int main(int argc, char* argv[])
 		std::vector<float> audio_filt;
 		std::vector<float> audio_block;
 		convolveBlockFFIR(audio_filt, fm_demod, audio_coeff, state_mono, audio_decim);
+
 		/*if (block_id == test_block)
 			printFirstLast(audio_filt, "filtered mono audio");*/
 
