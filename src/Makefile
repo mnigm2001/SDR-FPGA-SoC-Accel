@@ -1,6 +1,6 @@
 # this makefile is intended for g++ on Linux
 
-CC = g++ -g
+CC = g++
 CFLAGS = -c -Wall -O3
 # CFLAGS = -c
 LDFLAGS =

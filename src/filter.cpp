@@ -43,7 +43,7 @@ void convolveFIR(std::vector<float> &y, const std::vector<float> &x, const std::
 
 // Convolution and downsampling of y using x and h with state saving
 void convolveBlockFFIR(std::vector<float> &y, const std::vector<float> &x, const std::vector<float> &h, std::vector<float> &state, \
-	const unsigned int audio_decim)
+	const unsigned int audio_decim, const bool printData)
 {
 
 	// allocate memory for the output (filtered) data
@@ -51,10 +51,51 @@ void convolveBlockFFIR(std::vector<float> &y, const std::vector<float> &x, const
 
 	for (int m=0; m<(int)x.size(); m+=audio_decim){
 			for (int n=0; n<(int)h.size(); n++){
-				if (m-n >= 0){ y[m/audio_decim]	+= h[n] * x[m-n]; }
-				else{ y[m/audio_decim] += h[n] * state[m-n+state.size()]; }
+				if (m-n >= 0){
+					y[m/audio_decim]	+= h[n] * x[m-n];
+					if ( printData ) { std::cerr << "y[" << m/audio_decim << "] = " << "h[" << n << "] * " << "x[" << m-n << "]" << std::endl; }
+				}
+				else{
+					y[m/audio_decim] += h[n] * state[m-n+state.size()];
+					if ( printData ) { std::cerr << "y[" << m/audio_decim << "] = " << "h[" << n << "] * " << "state[" << m-n+state.size() << "]" << std::endl; }
+				}
 			}
 	}
+
+	//Prepare next state
+	int k=0;
+	for (int i=x.size()-state.size(); i<(int)x.size();i++){
+		state[k] = x[i];
+		k++;
+	}
+}
+
+// Convolution and resampling of y using x and h with state saving
+void convolveBlockUpFIR(std::vector<float> &y, const std::vector<float> &x, const std::vector<float> &h, std::vector<float> &state, \
+	const unsigned int audio_decim, const unsigned int audio_upsamp, const bool printData)
+{
+	// allocate memory for the output (filtered) data
+	y.clear(); y.resize(x.size()/audio_decim, static_cast<float>(0));
+
+	for (int m=0; m<(int)x.size(); m+=audio_decim){
+		int phase = (m/audio_decim)%audio_upsamp;
+
+		if ( printData ) {std::cerr << "phase = " << phase << std::endl;}
+
+			for (int n=phase; n<(int)h.size(); n+=audio_upsamp){
+				if (m-n >= 0){
+					y[m/audio_decim]	+= h[n] * x[m-n];
+					//if ( printData ) { std::cerr << "y[" << m/audio_decim << "] = " << "h[" << n << "] * " << "x[" << m-n << "]" << std::endl; }
+				}
+				else{
+					y[m/audio_decim] += h[n] * state[m-n+state.size()];
+					//if ( printData ) { std::cerr << "y[" << m/audio_decim << "] = " << "h[" << n << "] * " << "state[" << m-n+state.size() << "]" << std::endl; }
+				}
+			}
+			//Amplify
+			y[m/audio_decim] = y[m/audio_decim] * audio_upsamp;
+	}
+	std::cerr << "x size = " << x.size() << ", h size = " << h.size() << std::endl;
 
 	//Prepare next state
 	int k=0;

@@ -3,8 +3,10 @@
 #include <cstring>
 #include <vector>
 #include <cmath>
+#include <algorithm>
 using namespace std;
 
+#define PI 3.14159265358979323846
 
 void printRealVector(const std::vector<float> &x)
 {
@@ -77,6 +79,21 @@ void setVec(const std::vector<float> &vec1, std::vector<float> &vec2, int begin,
 	}
 }
 
+
+// function to compute the impulse response "h" based on the sinc function
+void impulseResponseLPF(float Fs, float Fc, unsigned short int num_taps, std::vector<float> &h)
+{
+  // allocate memory for the impulse response
+	h.clear(); h.resize(num_taps, 0.0);
+
+	float NormFc = Fc/(Fs/2);
+	for (int i=0; i<num_taps; i++){
+		if (i==(num_taps-1)/2){	h[i] = NormFc;}
+		else{ h[i] = NormFc * ((std::sin(PI*NormFc*(i-(num_taps-1)/2)))/(PI*NormFc*(i-(num_taps-1)/2)));}
+		h[i] *= std::pow(std::sin(i*PI/num_taps),2);
+	}
+}
+
 // Convolution of y using x and h with state saving
 void convolveBlockFIR(std::vector<float> &y, const std::vector<float> &x, const std::vector<float> &h, std::vector<float> &state, const unsigned int audio_decim)
 {
@@ -104,6 +121,44 @@ void convolveBlockFIR(std::vector<float> &y, const std::vector<float> &x, const 
 	}
 
 	setVec(x, state, x.size()-state.size(), x.size(), 1);
+}
+
+// Convolution and downsampling of y using x and h with state saving
+void convolveBlockFFIR(std::vector<float> &y, const std::vector<float> &x, const std::vector<float> &h, std::vector<float> &state, \
+	const unsigned int audio_decim, const unsigned int audio_upsamp)
+{
+
+
+	// allocate memory for the output (filtered) data
+	y.clear(); y.resize(x.size()/audio_decim, static_cast<float>(0));
+	cout << "x size = " << x.size() << ", h size = " << h.size() << endl;
+
+	for (int m=0; m<(int)x.size(); m+=audio_decim){
+		int phase = m%audio_upsamp;
+		cout << "phase = " << phase << endl;
+
+			for (int n=phase; n<(int)h.size(); n+=audio_upsamp){
+				//break;
+
+				if (m-n >= 0){
+					y[m/audio_decim]	+= h[n] * x[m-n];
+					printf("y[%d] = h[%d] * x[%d]\n", m/audio_decim, n, m-n);
+				}
+				else{
+					y[m/audio_decim] += h[n] * state[m-n+state.size()];
+					printf("y[%d] = h[%d] * state[%d]\n", m/audio_decim, n, m-n+state.size());
+				}
+			}
+			//Amplify
+			y[m/audio_decim] = y[m/audio_decim] * audio_upsamp;
+	}
+
+	//Prepare next state
+	int k=0;
+	for (int i=x.size()-state.size(); i<(int)x.size();i++){
+		state[k] = x[i];
+		k++;
+	}
 }
 
 int main() {
@@ -153,11 +208,23 @@ int main() {
     printRealVector(output);*/
 
 
-		std::vector<float> x = {8.0, 13.0, 9.0, 5.0, 2.0, 17.0, 28.0, 4.0, 14.0};
-		std::vector<float> h = {0.25, 0.5, 0.25};
+		int audio_upsamp = 3;
+		int audio_decim = 4;
+		int audio_taps = audio_upsamp * 17;
+		//std::vector<float> x = {8.0, 13.0, 9.0, 5.0, 2.0, 17.0, 28.0, 4.0, 14.0, 5.0, 12.0, 5.0, 62.0, 62.0, 72.0 ,234.0 ,234.0, 5.0, 12.0 ,21.0};
+		std::vector<float> x(72);
+		std::generate(x.begin(), x.end(), std::rand);
+		std::vector<float> h;
+		impulseResponseLPF(240000, 16000, audio_taps, h);
+		cout << "h size = " << h.size() << endl;
+
 		std::vector<float> y;
-		std::vector<float> state = {0.0, 0.0};
-		convolveBlockFIR(y, x, h, state, 4);
+		std::vector<float> state;
+		state.resize(h.size()-1, 0.0);
+
+		convolveBlockFFIR(y, x, h, state, audio_decim, audio_upsamp);
+		cout << " predicted y size = " << x.size()/audio_decim << endl;
+		cout << "y size = " << y.size() << endl;
 		printRealVector(y);
 
 		/*
