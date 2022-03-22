@@ -59,15 +59,10 @@ int main(int argc, char* argv[])
 	// select a block_size that is a multiple of KB
 	// and a multiple of decimation factors
 	unsigned int block_size;
-	block_size = 1024 * rf_decim * audio_decim * 2;
-
-	/*
-	if( (mode == 0) || (mode == 1)){
-		block_size = 1024 * rf_decim * audio_decim * 2;
+	if ( (mode == 0) || (mode == 1) ) { block_size = (1024 * rf_decim * audio_decim * 2); }
+	else if ( (mode == 2) || (mode == 3) ) {
+		block_size = (1024 * rf_decim * audio_decim * 2)/audio_upsamp;
 	}
-	else if ( (mode == 2) || (mode == 3)){
-		block_size = 614400;	//1024 * 2 * 300
-	}*/
 	std::cerr << "block_size = " << block_size << std::endl;
 
 
@@ -92,7 +87,7 @@ int main(int argc, char* argv[])
 
 	//Parameters for debugging
 	bool printData = true;
-	int test_block = 0;
+	unsigned int test_block = 0;
 	//std::cerr << "mode = " << mode << std::endl;
 
 	// if the number of samples in the last block is less than the block size
@@ -110,12 +105,9 @@ int main(int argc, char* argv[])
 			std::cerr << "Read block " << block_id << std::endl;
 
 		//debugging stuff, temporary
-		/*if ( block_id == test_block  ) {
-			printData = true;
-			//std::cerr << " iq_data size = " << iq_data.size() << std::endl;
-			//printFirstLast(iq_data, "iq_data " );
-		}
-		else{ printData = false; }*/
+		if ( block_id == test_block  ) { printData = true; }
+		else{ printData = false; }
+		//std::cerr <<
 
 		I_in_block.clear();Q_in_block.clear();
 		flag = false;
@@ -127,13 +119,12 @@ int main(int argc, char* argv[])
 												[&flag](int) { return flag = !flag; });
 
 		if( printData ) { std::cerr << "I_in_block size = " << I_in_block.size() << std::endl; }
+
 		// Front-end I data filtering and downsampling
 		std::vector<float> I_filt;
 		std::vector<float> I_decim;
 		convolveBlockFFIR(I_filt, I_in_block, rf_coeff, I_state, rf_decim, false);
 		if( printData ) { std::cerr << "I_filt size = " << I_filt.size() << std::endl; }
-
-
 
 		// Front-end Q data filtering and downsampling
 		std::vector<float> Q_filt;
@@ -148,40 +139,21 @@ int main(int argc, char* argv[])
 		//Extracting Mono Audio
 		// extract the mono audio data through filtering
 		std::vector<float> audio_filt;
-		std::vector<float> audio_block;
-		//std::cerr << "mode = " << mode << std::endl;
+
 		if((mode == 0) || (mode == 1)) {
 			std::cerr << " DOING NORMAL FIR" << std::endl;
-			if ( block_id == test_block  ) {
-				convolveBlockFFIR(audio_filt, fm_demod, audio_coeff, state_mono, audio_decim, false);
-			}
-			else{
-				convolveBlockFFIR(audio_filt, fm_demod, audio_coeff, state_mono, audio_decim, false);
-			}
-			std::cerr << " audio_filt size = " << audio_filt.size() << std::endl;
+			convolveBlockFFIR(audio_filt, fm_demod, audio_coeff, state_mono, audio_decim, printData);
 		}
 		else if ((mode == 2) || (mode == 3)) {
 			std::cerr << " DOING UP SAMPLING FIR" << std::endl;
-
-			std::vector<float> upsamp_out, conv_out;
-			upsample(fm_demod, upsamp_out, audio_upsamp);
-			std::cerr << " FINSIHED UPSAMPLE" << std::endl;
-			convolveBlockFFIR(audio_filt, upsamp_out, audio_coeff, state_mono, audio_decim, false);
-			//downsample(audio_filt, conv_out, audio_decim);
-			std::cerr << " FINSIHED DOWNSAMPLE" << std::endl;
-			/*
-			if ( block_id == test_block  ) {
-				convolveBlockUpFIR(audio_filt, fm_demod, audio_coeff, state_mono, audio_decim, audio_upsamp, true);
-			}
-			else{
-				convolveBlockUpFIR(audio_filt, fm_demod, audio_coeff, state_mono, audio_decim, audio_upsamp, false);
-			}*/
+			convolveBlockUpFIR(audio_filt, fm_demod, audio_coeff, state_mono, audio_decim, audio_upsamp, printData);
 		}
+
 		if( printData ) { std::cerr << "audio_filt size = " << audio_filt.size() << std::endl; }
 
 
 		//Concatenate the audio data
-		audio_data.insert( audio_data.end(), audio_filt.begin(), audio_filt.end());
+		//audio_data.insert( audio_data.end(), audio_filt.begin(), audio_filt.end());
 
 		//Convert audio data to 16-bits and write to standard output
 		std::vector<short int> wav_data(audio_filt.size());
@@ -194,8 +166,21 @@ int main(int argc, char* argv[])
 	}
 
 	// PROGRAM DOESN'T REACH HERE
-
 	//std::cerr << "Run: gnuplot -e 'set terminal png size 1024,768' ../data/Graphing/mono_psd.gnuplot > ../data/Figures/mono_psd.png\n";
 
 	return 0;
 }
+
+/* // seperated upsample, conv, and downsample
+std::vector<float> upsamp_out, conv_out;
+upsample(fm_demod, upsamp_out, audio_upsamp);
+std::cerr << " FINSIHED UPSAMPLE" << std::endl;
+convolveBlockTFIR(audio_filt, upsamp_out, audio_coeff, state_mono, audio_decim, audio_upsamp, false);
+//downsample(audio_filt, conv_out, audio_decim);
+std::cerr << " FINSIHED DOWNSAMPLE" << std::endl;*/
+
+/*
+// seperated upsample and conv-down
+std::vector<float> upsamp_out;
+//upsample(fm_demod, upsamp_out, audio_upsamp);
+//std::cerr << " upsamp out size = " << upsamp_out.size() << std::endl;*/

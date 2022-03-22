@@ -24,6 +24,9 @@ void convolveBlockFIR(std::vector<float> &, const std::vector<float> &, const st
 
 void convolveBlockFFIR(std::vector<float> &, const std::vector<float> &, const std::vector<float> &,\
   std::vector<float> &, const unsigned int, const bool);
+/*
+void convolveBlockTFIR(std::vector<float> &, const std::vector<float> &, const std::vector<float> &,\
+  std::vector<float> &, const unsigned int, const unsigned int, const bool);*/
 
 void convolveBlockUpFIR(std::vector<float> &, const std::vector<float> &, const std::vector<float> &, std::vector<float> &, \
 	const unsigned int, const unsigned int,  const bool);
