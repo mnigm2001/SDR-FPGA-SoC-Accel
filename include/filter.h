@@ -28,6 +28,8 @@ void convolveBlockFFIR(std::vector<float> &, const std::vector<float> &, const s
 void convolveBlockUpFIR(std::vector<float> &, const std::vector<float> &, const std::vector<float> &, std::vector<float> &, \
 	const unsigned int, const unsigned int,  const bool);
 
+void upsample (const std::vector<float> &, std::vector<float> &, const int);
+
 void downsample(std::vector<float> &, const std::vector<float> &, const unsigned short int);
 
 void fmDemod(std::vector<float> &, const std::vector<float> &, const std::vector<float> &, float &, float &);

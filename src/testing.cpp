@@ -161,6 +161,21 @@ void convolveBlockFFIR(std::vector<float> &y, const std::vector<float> &x, const
 	}
 }
 
+void upsample (const std::vector<float> &x, std::vector<float> &xu, const int up_rate){
+	xu.clear(); xu.resize(x.size()*up_rate, static_cast<float>(0));
+
+	for(int i=0; i<(x.size()*up_rate); i++){
+		if((i%up_rate) == 0){
+			xu[i] = x[i/up_rate];
+			printf("xu[%d] = x[%d] \n",i,i/up_rate);
+		}
+		else{
+			xu[i] = 0;
+			printf("xu[%d] = 0 \n", i);
+		}
+
+	}
+}
 int main() {
     /*
     ifstream myData("../data/lab3_iq_samples/samples0.raw", ios::binary);
@@ -207,7 +222,7 @@ int main() {
     downsample(output, data, 3);
     printRealVector(output);*/
 
-
+		/*
 		int audio_upsamp = 3;
 		int audio_decim = 4;
 		int audio_taps = audio_upsamp * 17;
@@ -225,7 +240,14 @@ int main() {
 		convolveBlockFFIR(y, x, h, state, audio_decim, audio_upsamp);
 		cout << " predicted y size = " << x.size()/audio_decim << endl;
 		cout << "y size = " << y.size() << endl;
-		printRealVector(y);
+		printRealVector(y);*/
+
+		//UP samepl
+		int up_rate = 3;
+		std::vector<float> x = {8.0, 13.0, 9.0, 5.0, 2.0, 17.0, 28.0, 4.0, 14.0, 5.0, 12.0, 5.0, 62.0, 62.0, 72.0 ,234.0 ,234.0, 5.0, 12.0 ,21.0};	//size  = 20
+		std::vector<float> xu;
+		upsample (x, xu, up_rate);
+
 
 		/*
 		std::cout << "Writing" << endl;

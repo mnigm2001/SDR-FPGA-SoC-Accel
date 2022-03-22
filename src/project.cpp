@@ -60,6 +60,7 @@ int main(int argc, char* argv[])
 	// and a multiple of decimation factors
 	unsigned int block_size;
 	block_size = 1024 * rf_decim * audio_decim * 2;
+
 	/*
 	if( (mode == 0) || (mode == 1)){
 		block_size = 1024 * rf_decim * audio_decim * 2;
@@ -161,42 +162,26 @@ int main(int argc, char* argv[])
 		}
 		else if ((mode == 2) || (mode == 3)) {
 			std::cerr << " DOING UP SAMPLING FIR" << std::endl;
+
+			std::vector<float> upsamp_out, conv_out;
+			upsample(fm_demod, upsamp_out, audio_upsamp);
+			std::cerr << " FINSIHED UPSAMPLE" << std::endl;
+			convolveBlockFFIR(audio_filt, upsamp_out, audio_coeff, state_mono, audio_decim, false);
+			//downsample(audio_filt, conv_out, audio_decim);
+			std::cerr << " FINSIHED DOWNSAMPLE" << std::endl;
+			/*
 			if ( block_id == test_block  ) {
 				convolveBlockUpFIR(audio_filt, fm_demod, audio_coeff, state_mono, audio_decim, audio_upsamp, true);
 			}
 			else{
 				convolveBlockUpFIR(audio_filt, fm_demod, audio_coeff, state_mono, audio_decim, audio_upsamp, false);
-			}
+			}*/
 		}
 		if( printData ) { std::cerr << "audio_filt size = " << audio_filt.size() << std::endl; }
 
 
 		//Concatenate the audio data
 		audio_data.insert( audio_data.end(), audio_filt.begin(), audio_filt.end());
-
-		if(block_id == 11){
-			//Plot PSD of block after FM demodulation
-			// estimate the PSD of the block
-			std::vector<float> freq, psd_est;
-			estimatePSD(freq, psd_est, fm_demod, 240);
-			//printRealVector(psd_est);
-			// generate an index vector to be used by logVector on the X axis
-			std::vector<float> vector_index;
-			genIndexVector(vector_index, fm_demod.size());
-			// log the PSD data
-			logVector("mono_demod", vector_index, psd_est);
-
-			//Plot PSD of block after extracting mono
-			// estimate the PSD of the block
-			freq.clear(); psd_est.clear();
-			estimatePSD(freq, psd_est, audio_filt, 240);
-			//printRealVector(psd_est);
-			// generate an index vector to be used by logVector on the X axis
-			vector_index.clear();
-			genIndexVector(vector_index, audio_filt.size());
-			// log the PSD data
-			logVector("mono_filt", vector_index, psd_est);
-		}
 
 		//Convert audio data to 16-bits and write to standard output
 		std::vector<short int> wav_data(audio_filt.size());

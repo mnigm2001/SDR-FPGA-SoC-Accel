@@ -40,6 +40,29 @@ void convolveFIR(std::vector<float> &y, const std::vector<float> &x, const std::
 	}
 }
 
+// Convolution of y using x and h with state saving
+void convolveBlockFIR(std::vector<float> &y, const std::vector<float> &x, const std::vector<float> &h, \
+	std::vector<float> &state)
+{
+	// allocate memory for the output (filtered) data
+	y.clear(); y.resize(x.size(), static_cast<float>(0));
+
+	for (int n=0; n<(int)y.size(); n++){
+		for (int k=0; k<(int)h.size(); k++){
+			if (n-k >= 0){
+				y[n]	+= h[k] * x[n-k]; }									//Using current block audio data i.e. xb for convolution
+			else{
+				y[n] += h[k] * state[n-k+state.size()]; }					//Using pervious block audio data for convolution
+		}
+	}
+
+	//Prepare next state
+	int k=0;
+	for (int i=x.size()-state.size(); i<(int)x.size();i++){
+		state[k] = x[i];
+		k++;
+	}
+}
 
 // Convolution and downsampling of y using x and h with state saving
 void convolveBlockFFIR(std::vector<float> &y, const std::vector<float> &x, const std::vector<float> &h, std::vector<float> &state, \
@@ -80,7 +103,7 @@ void convolveBlockUpFIR(std::vector<float> &y, const std::vector<float> &x, cons
 	for (int m=0; m<(int)x.size(); m+=audio_decim){
 		int phase = (m/audio_decim)%audio_upsamp;
 
-		if ( printData ) {std::cerr << "phase = " << phase << std::endl;}
+		//if ( printData ) {std::cerr << "phase = " << phase << std::endl;}
 
 			for (int n=phase; n<(int)h.size(); n+=audio_upsamp){
 				if (m-n >= 0){
@@ -105,27 +128,19 @@ void convolveBlockUpFIR(std::vector<float> &y, const std::vector<float> &x, cons
 	}
 }
 
-// Convolution of y using x and h with state saving
-void convolveBlockFIR(std::vector<float> &y, const std::vector<float> &x, const std::vector<float> &h, \
-	std::vector<float> &state)
-{
-	// allocate memory for the output (filtered) data
-	y.clear(); y.resize(x.size(), static_cast<float>(0));
 
-	for (int n=0; n<(int)y.size(); n++){
-		for (int k=0; k<(int)h.size(); k++){
-			if (n-k >= 0){
-				y[n]	+= h[k] * x[n-k]; }									//Using current block audio data i.e. xb for convolution
-			else{
-				y[n] += h[k] * state[n-k+state.size()]; }					//Using pervious block audio data for convolution
+//UP sampling
+void upsample (const std::vector<float> &x, std::vector<float> &xu, const int up_rate){
+	xu.clear(); xu.resize(x.size()*up_rate, static_cast<float>(0));
+
+	for(int i=0; i<(int)(x.size()*up_rate); i++){
+		if((i%up_rate) == 0){
+			xu[i] = x[i/up_rate];
 		}
-	}
+		else{
+			xu[i] = 0;
+		}
 
-	//Prepare next state
-	int k=0;
-	for (int i=x.size()-state.size(); i<(int)x.size();i++){
-		state[k] = x[i];
-		k++;
 	}
 }
 
