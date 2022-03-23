@@ -138,27 +138,28 @@ void convolveBlockUpFIR(std::vector<float> &y, const std::vector<float> &x, cons
 	//cout << "x size = " << x.size() << ", h size = " << h.size() << ", y size = " << y.size() << endl;
 	//printRealVector(x);
 
-
+	int printCount = 0;
 	for (int m=0; m<(int)(x.size()*audio_upsamp); m+=audio_decim){
 
 		int phase = (m/audio_decim)%audio_upsamp;
 		//if ( printData ) { std::cerr << " phase = " << phase << std::endl; }
-
+		printCount = 0;
 		for (int n=phase; n<(int)h.size(); n+=audio_upsamp){
 
-			if ( printData ) { fprintf( stderr, "m = %d\t n = %d\t m-n = %d  \t phase = %d \t\t", m, n, m-n, phase);}
+			if ( printData && ((printCount < 9) || (printCount > 97)) ) { fprintf( stdout, "m = %d\t n = %d\t m-n = %d  \t phase = %d \t\t", m, n, m-n, phase);}
 
 			if ((m-n) >= 0){
 				y[m/audio_decim]	+= h[n] * x[(m-n)/audio_upsamp];
 				//if ( printData && (phase==0) ) { std::cerr << "y[" << m/audio_decim << "] = " << "h[" << n << "] * " << "x[" << m-n << "]" << std::endl; }
-				//if ( printData ) { fprintf( stderr, "X\ty[%d] = h[%d] * x[%d]\t %f = %f * %f \n",m/audio_decim, n, (m-n)/audio_upsamp, y[m/audio_decim], h[n], x[(m-n)/audio_upsamp]);}
-				
+				if ( printData && ((printCount < 9) || (printCount > 97)) ) { fprintf( stdout, "X\ty[%d] = h[%d] * x[%d]\t %f = %f * %f \n",m/audio_decim, n, (m-n)/audio_upsamp, y[m/audio_decim], h[n], x[(m-n)/audio_upsamp]);}
+
 			}
 			else{
 				y[m/audio_decim] += h[n] * state[m-n+state.size()];
 				//if ( printData && (phase==0) ) { std::cerr << "y[" << m/audio_decim << "] = " << "h[" << n << "] * " << "state[" << m-n+state.size() << "]" << std::endl; }
-				if ( printData ) { fprintf( stderr, "STATE\ty[%d] = h[%d] * state[%d]\t %f = %f * %f \n", m/audio_decim, n, m-n+state.size(), y[m/audio_decim], h[n], state[m-n+state.size()] );}
+				if ( printData && ((printCount < 9) || (printCount > 97))  ) { fprintf( stdout, "STATE\ty[%d] = h[%d] * state[%d]\t %f = %f * %f \n", m/audio_decim, n, m-n+state.size(), y[m/audio_decim], h[n], state[m-n+state.size()] );}
 			}
+			printCount++;
 		}
 		//Amplify
 		//if ( printData ) { fprintf( stderr, "y_before = %f\t", y[m/audio_decim] );}

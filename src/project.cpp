@@ -63,6 +63,7 @@ int main(int argc, char* argv[])
 	else if ( (mode == 2) || (mode == 3) ) {
 		//block_size = (1024 * rf_decim * audio_decim * 2)/audio_upsamp;
 		block_size = 112000;
+		//block_size = 16000;
 	}
 	std::cerr << "block_size = " << block_size << std::endl;
 
@@ -118,7 +119,6 @@ int main(int argc, char* argv[])
 												std::back_inserter(I_in_block),
 												std::back_inserter(Q_in_block),
 												[&flag](int) { return flag = !flag; });
-
 		if( printData ) { std::cerr << "I_in_block size = " << I_in_block.size() << std::endl; }
 
 		// Front-end I data filtering and downsampling
@@ -153,6 +153,7 @@ int main(int argc, char* argv[])
 				printFirstLast(state_mono, "state_mono");
 
 			}
+			exit(0);
 		}
 		if( printData ) { std::cerr << "audio_filt size = " << audio_filt.size() << std::endl; }
 
@@ -160,14 +161,38 @@ int main(int argc, char* argv[])
 		//Concatenate the audio data
 		//audio_data.insert( audio_data.end(), audio_filt.begin(), audio_filt.end());
 
+		if(block_id == 1){
+			//Plot PSD of block after FM demodulation
+			// estimate the PSD of the block
+			std::vector<float> freq, psd_est;
+			estimatePSD(freq, psd_est, fm_demod, 240);
+			//printRealVector(psd_est);
+			// generate an index vector to be used by logVector on the X axis
+			std::vector<float> vector_index;
+			genIndexVector(vector_index, fm_demod.size());
+			// log the PSD data
+			logVector("mono_demod", vector_index, psd_est);
 
+			//Plot PSD of block after extracting mono
+			// estimate the PSD of the block
+			freq.clear(); psd_est.clear();
+			estimatePSD(freq, psd_est, audio_filt, 240);
+			//printRealVector(psd_est);
+			// generate an index vector to be used by logVector on the X axis
+			vector_index.clear();
+			genIndexVector(vector_index, audio_filt.size());
+			// log the PSD data
+			logVector("mono_filt", vector_index, psd_est);
+		}
+
+		/*
 		//Convert audio data to 16-bits and write to standard output
 		std::vector<short int> wav_data(audio_filt.size());
 		for ( unsigned int k=0; k<audio_filt.size(); k++){
 			if (std::isnan(audio_filt[k])) wav_data[k] = 0;
 			else wav_data[k] = static_cast<short int> (audio_filt[k] * 16384);
 		}
-		fwrite(&wav_data[0], sizeof(short int), wav_data.size(), stdout);
+		fwrite(&wav_data[0], sizeof(short int), wav_data.size(), stdout);*/
 
 	}
 
