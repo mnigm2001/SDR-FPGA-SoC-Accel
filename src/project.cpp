@@ -61,7 +61,8 @@ int main(int argc, char* argv[])
 	unsigned int block_size;
 	if ( (mode == 0) || (mode == 1) ) { block_size = (1024 * rf_decim * audio_decim * 2); }
 	else if ( (mode == 2) || (mode == 3) ) {
-		block_size = (1024 * rf_decim * audio_decim * 2)/audio_upsamp;
+		//block_size = (1024 * rf_decim * audio_decim * 2)/audio_upsamp;
+		block_size = 112000;
 	}
 	std::cerr << "block_size = " << block_size << std::endl;
 
@@ -76,6 +77,7 @@ int main(int argc, char* argv[])
 	// states for Mono processing
 	std::vector<float> state_mono;
 	state_mono.resize(audio_taps-1, 0.0);
+	std::cerr << " state_mono size = " << state_mono.size() << std::endl;
 
 	// Parameters storing each I and Q block
 	std::vector<float> I_in_block;
@@ -102,12 +104,11 @@ int main(int argc, char* argv[])
 				std::cerr << "block_size = " << block_size << std::endl;
 				exit(1);
 			}
-			std::cerr << "Read block " << block_id << std::endl;
+		 if( block_id < 3){ std::cerr << "Read block " << block_id << std::endl; }
 
 		//debugging stuff, temporary
 		if ( block_id == test_block  ) { printData = true; }
 		else{ printData = false; }
-		//std::cerr <<
 
 		I_in_block.clear();Q_in_block.clear();
 		flag = false;
@@ -141,19 +142,24 @@ int main(int argc, char* argv[])
 		std::vector<float> audio_filt;
 
 		if((mode == 0) || (mode == 1)) {
-			std::cerr << " DOING NORMAL FIR" << std::endl;
+			//std::cerr << " DOING NORMAL FIR" << std::endl;
 			convolveBlockFFIR(audio_filt, fm_demod, audio_coeff, state_mono, audio_decim, printData);
 		}
 		else if ((mode == 2) || (mode == 3)) {
-			std::cerr << " DOING UP SAMPLING FIR" << std::endl;
+			//std::cerr << " DOING UP SAMPLING FIR" << std::endl;
 			convolveBlockUpFIR(audio_filt, fm_demod, audio_coeff, state_mono, audio_decim, audio_upsamp, printData);
-		}
+			if( block_id < 2){
+				//printFirstLast(fm_demod, "fm_demod");
+				printFirstLast(state_mono, "state_mono");
 
+			}
+		}
 		if( printData ) { std::cerr << "audio_filt size = " << audio_filt.size() << std::endl; }
 
 
 		//Concatenate the audio data
 		//audio_data.insert( audio_data.end(), audio_filt.begin(), audio_filt.end());
+
 
 		//Convert audio data to 16-bits and write to standard output
 		std::vector<short int> wav_data(audio_filt.size());

@@ -29,5 +29,7 @@ void write_audio_data(const std::string out_fname, const std::vector<float> &aud
 
 void printFirstLast(const std::vector<float> &, const char*);
 
+void printLastN(const std::vector<float> &vector, const unsigned int N, const char* vector_name);
+
 void readStdinBlockData(unsigned int, unsigned int, std::vector<float> &);
 #endif // DY4_IOFUNC_H

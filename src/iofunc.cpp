@@ -95,6 +95,19 @@ void printFirstLast(const std::vector<float> &vector, const char* vector_name){
 	std::cerr << ", "<< vector[vector.size()-1] << " ]" << std::endl;
 }
 
+// This function prints last n values in a vector
+void printLastN(const std::vector<float> &vector, const unsigned int N, const char* vector_name){
+
+	if(vector.size() > N){
+		std::cerr << vector_name << " = [ ... , ";
+		for (unsigned int i=vector.size()-N; i<vector.size()-1; i++){
+			std::cerr << vector[i] << ", ";
+		}
+		std::cerr << vector[vector.size()-1] << " ]" << std::endl;
+	}
+	else { std::cerr << "Vector size < N" << std::endl; }
+}
+
 //
 //data in the redirected input is interpreted as bytes
 void readStdinBlockData(unsigned int num_samples, unsigned int block_id, std::vector<float> &block_data){

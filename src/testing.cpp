@@ -128,25 +128,31 @@ void convolveBlockUpFIR(std::vector<float> &y, const std::vector<float> &x, cons
 	const unsigned int audio_decim, const unsigned int audio_upsamp)
 {
 	// allocate memory for the output (filtered) data
-	y.clear(); y.resize(x.size()/audio_decim, static_cast<float>(0));
-	cout << "x size = " << x.size() << ", h size = " << h.size() << endl;
+	y.clear(); y.resize((x.size()*audio_upsamp)/audio_decim, static_cast<float>(0));
+	cout << "audio_decim = " << audio_decim << ", audio_upsamp = " << audio_upsamp << endl;
+	cout << "x size = " << x.size() << ", h size = " << h.size() << ", y size = " << y.size() << endl;
+	printRealVector(x);
 
-	for (int m=0; m<(int)x.size(); m+=audio_decim){
-		int phase = m%audio_upsamp;
+
+	for (int m=0; m<(int)(x.size()*audio_upsamp); m+=audio_decim){
+		int phase = (m/audio_decim)%audio_upsamp;
 		cout << "phase = " << phase << endl;
 
 			for (int n=phase; n<(int)h.size(); n+=audio_upsamp){
-				if (m-n >= 0){
-					y[m/audio_decim]	+= h[n] * x[m-n];
-					printf("y[%d] = h[%d] * x[%d]\n", m/audio_decim, n, m-n);
+
+				printf( "m = %d\t n = %d\t m-n = %d  \t phase = %d \t\t", m, n, m-n, phase);
+
+				if ((m-n) >= 0){
+					y[m/audio_decim]	+= h[n] * x[(m-n)/audio_upsamp];
+					printf("X\ty[%d] = h[%d] * x[%d]\t %f = %f * %f \n",m/audio_decim, n, (m-n)/audio_upsamp, y[m/audio_decim], h[n], x[(m-n)/audio_upsamp]);
 				}
 				else{
 					y[m/audio_decim] += h[n] * state[m-n+state.size()];
-					printf("y[%d] = h[%d] * state[%d]\n", m/audio_decim, n, m-n+state.size());
+					printf("STATE\ty[%d] = h[%d] * state[%d]\t %f = %f * %f \n", m/audio_decim, n, m-n+state.size(), y[m/audio_decim], h[n], state[m-n+state.size()] );
 				}
 			}
 			//Amplify
-			y[m/audio_decim] = y[m/audio_decim] * audio_upsamp;
+			//y[m/audio_decim] = y[m/audio_decim] * audio_upsamp;
 	}
 
 	//Prepare next state
@@ -178,12 +184,14 @@ int main() {
 		int audio_upsamp = 3;
 		int audio_decim = 4;
 		int audio_taps = audio_upsamp * 17;
+
+		int block_size = 36;
+
 		//std::vector<float> x = {8.0, 13.0, 9.0, 5.0, 2.0, 17.0, 28.0, 4.0, 14.0, 5.0, 12.0, 5.0, 62.0, 62.0, 72.0 ,234.0 ,234.0, 5.0, 12.0 ,21.0};
 		std::vector<float> x(72);
 		std::generate(x.begin(), x.end(), std::rand);
 		std::vector<float> h;
 		impulseResponseLPF(240000, 16000, audio_taps, h);
-		cout << "h size = " << h.size() << endl;
 
 		std::vector<float> y;
 		std::vector<float> state;
@@ -193,6 +201,7 @@ int main() {
 		cout << " predicted y size = " << x.size()/audio_decim << endl;
 		cout << "y size = " << y.size() << endl;
 		printRealVector(y);
+
 
 		/*
 		//UP sameple only
