@@ -86,7 +86,8 @@ void write_audio_data(const std::string out_fname, const std::vector<float> &aud
 }
 
 //This function prints the first and last 3 values within a given vector
-void printFirstLast(const std::vector<float> &vector, const char* vector_name){
+void printFirstLast(const std::vector<float> &vector, const char* vector_name)
+{
 	std::cerr << vector_name << " = ["<< vector[0];
 	std::cerr << ", "<< vector[1];
 	std::cerr << ", "<< vector[2];
@@ -96,8 +97,8 @@ void printFirstLast(const std::vector<float> &vector, const char* vector_name){
 }
 
 // This function prints last n values in a vector
-void printLastN(const std::vector<float> &vector, const unsigned int N, const char* vector_name){
-
+void printLastN(const std::vector<float> &vector, const unsigned int N, const char* vector_name)
+{
 	if(vector.size() > N){
 		std::cerr << vector_name << " = [ ... , ";
 		for (unsigned int i=vector.size()-N; i<vector.size()-1; i++){
@@ -106,6 +107,19 @@ void printLastN(const std::vector<float> &vector, const unsigned int N, const ch
 		std::cerr << vector[vector.size()-1] << " ]" << std::endl;
 	}
 	else { std::cerr << "Vector size < N" << std::endl; }
+}
+
+void printFirstLastN(const std::vector<float> &vector, const unsigned int firstN, const unsigned int lastN, const char* vector_name)
+{
+		std::cerr << vector_name << " = [ ";
+		for(unsigned int i=0; i<firstN; i++){
+			std::cerr << vector[i] << ", ";
+		}
+		std::cerr << " ... , ";
+		for (unsigned int i=vector.size()-lastN; i<vector.size()-1; i++){
+			std::cerr << vector[i] << ", ";
+		}
+		std::cerr << vector[vector.size()-1] << " ]" << std::endl;
 }
 
 //

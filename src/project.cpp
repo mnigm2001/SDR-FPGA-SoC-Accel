@@ -35,13 +35,13 @@ int main(int argc, char* argv[])
 		exit(1);
 	}
 
-	int rf_Fs, if_fs, rf_decim, audio_decim, audio_upsamp=0, audio_taps;	//SHOULD WE MAKE THEM ALL FLOAT?
+	int rf_Fs, if_fs, rf_decim, audio_decim, audio_upsamp, audio_taps;	//SHOULD WE MAKE THEM ALL FLOAT?
 	float audio_Fs;
 	//Set Fs for each processing stage and mode
-	if (mode == 1){ rf_Fs = 1440000; if_fs = 288000; audio_Fs = 48000.0; rf_decim = 5; audio_decim = 6; audio_taps = 101;}
+	if (mode == 1){ rf_Fs = 1440000; if_fs = 288000; audio_Fs = 48000.0; rf_decim = 5; audio_decim = 6; audio_upsamp = 0; audio_taps = 101;}
 	else if (mode == 2){ rf_Fs = 2400000; if_fs = 240000; audio_Fs = 44100.0; rf_decim = 10; audio_decim = 800; audio_upsamp = 147; audio_taps = 101*audio_upsamp;}
 	else if (mode == 3){ rf_Fs = 960000; if_fs = 320000; audio_Fs = 44100.0; rf_decim = 3; audio_decim = 3200; audio_upsamp = 441; audio_taps = 101*audio_upsamp;}
-	else { rf_Fs = 2400000; if_fs = 240000; audio_Fs = 48000.0; rf_decim = 10; audio_decim = 5; audio_taps = 101;}
+	else { rf_Fs = 2400000; if_fs = 240000; audio_Fs = 48000.0; rf_decim = 10; audio_decim = 5; audio_upsamp = 0; audio_taps = 101;}
 
 	int rf_Fc = 100000;
 	int rf_taps = 151;
@@ -54,17 +54,14 @@ int main(int argc, char* argv[])
 
 	// coefficients for the filter to extract mono audio, Fc=16k
 	std::vector<float> audio_coeff;
-	impulseResponseLPF(if_fs, audio_Fc, audio_taps, audio_coeff);
+	if ( (mode == 0) || (mode == 1) ) { impulseResponseLPF(if_fs, audio_Fc, audio_taps, audio_coeff); }
+	else if ( (mode == 2) || (mode == 3) ) { impulseResponseLPF(if_fs*audio_upsamp, audio_Fc, audio_taps, audio_coeff); }
 
 	// select a block_size that is a multiple of KB
 	// and a multiple of decimation factors
 	unsigned int block_size;
 	if ( (mode == 0) || (mode == 1) ) { block_size = (1024 * rf_decim * audio_decim * 2); }
-	else if ( (mode == 2) || (mode == 3) ) {
-		//block_size = (1024 * rf_decim * audio_decim * 2)/audio_upsamp;
-		block_size = 112000;
-		//block_size = 16000;
-	}
+	else if ( (mode == 2) || (mode == 3) ) { block_size = 7 * audio_decim * 10 * 2; }
 	std::cerr << "block_size = " << block_size << std::endl;
 
 
@@ -77,7 +74,7 @@ int main(int argc, char* argv[])
 
 	// states for Mono processing
 	std::vector<float> state_mono;
-	state_mono.resize(audio_taps-1, 0.0);
+	state_mono.resize(audio_taps-1, static_cast<float>(0));
 	std::cerr << " state_mono size = " << state_mono.size() << std::endl;
 
 	// Parameters storing each I and Q block
@@ -90,8 +87,7 @@ int main(int argc, char* argv[])
 
 	//Parameters for debugging
 	bool printData = true;
-	unsigned int test_block = 0;
-	//std::cerr << "mode = " << mode << std::endl;
+	unsigned int test_block = 2;
 
 	// if the number of samples in the last block is less than the block size
 	// it is fine to ignore the last few samples from the raw IQ file
@@ -101,14 +97,13 @@ int main(int argc, char* argv[])
 			if ((std::cin.rdstate()) != 0){
 				std::cerr << "End of input stream reached" << std::endl;
 				std::cerr << "audio_data size = " << audio_data.size() << std::endl;
-				//printFirstLast(audio_data, "audio_data");
 				std::cerr << "block_size = " << block_size << std::endl;
 				exit(1);
 			}
-		 if( block_id < 3){ std::cerr << "Read block " << block_id << std::endl; }
+		 //if( block_id < 300){ std::cerr << "\n___________________Read block " << block_id << "_________________" << std::endl; }
 
 		//debugging stuff, temporary
-		if ( block_id == test_block  ) { printData = true; }
+		if ( block_id < test_block  ) { printData = true; }
 		else{ printData = false; }
 
 		I_in_block.clear();Q_in_block.clear();
@@ -119,13 +114,13 @@ int main(int argc, char* argv[])
 												std::back_inserter(I_in_block),
 												std::back_inserter(Q_in_block),
 												[&flag](int) { return flag = !flag; });
-		if( printData ) { std::cerr << "I_in_block size = " << I_in_block.size() << std::endl; }
+		//if( printData ) { std::cerr << "I_in_block size = " << I_in_block.size() << std::endl; }
 
 		// Front-end I data filtering and downsampling
 		std::vector<float> I_filt;
 		std::vector<float> I_decim;
 		convolveBlockFFIR(I_filt, I_in_block, rf_coeff, I_state, rf_decim, false);
-		if( printData ) { std::cerr << "I_filt size = " << I_filt.size() << std::endl; }
+		//if( printData ) { std::cerr << "I_filt size = " << I_filt.size() << std::endl; }
 
 		// Front-end Q data filtering and downsampling
 		std::vector<float> Q_filt;
@@ -140,27 +135,11 @@ int main(int argc, char* argv[])
 		//Extracting Mono Audio
 		// extract the mono audio data through filtering
 		std::vector<float> audio_filt;
-
-		if((mode == 0) || (mode == 1)) {
-			//std::cerr << " DOING NORMAL FIR" << std::endl;
-			convolveBlockFFIR(audio_filt, fm_demod, audio_coeff, state_mono, audio_decim, printData);
-		}
-		else if ((mode == 2) || (mode == 3)) {
-			//std::cerr << " DOING UP SAMPLING FIR" << std::endl;
-			convolveBlockUpFIR(audio_filt, fm_demod, audio_coeff, state_mono, audio_decim, audio_upsamp, printData);
-			if( block_id < 2){
-				//printFirstLast(fm_demod, "fm_demod");
-				printFirstLast(state_mono, "state_mono");
-
-			}
-			exit(0);
-		}
+		if((mode == 0) || (mode == 1)) { convolveBlockFFIR(audio_filt, fm_demod, audio_coeff, state_mono, audio_decim, printData); }
+		else if ((mode == 2) || (mode == 3)) { convolveBlockUpWithDownFIR(audio_filt, fm_demod, audio_coeff, state_mono, audio_decim, audio_upsamp, printData); }
 		if( printData ) { std::cerr << "audio_filt size = " << audio_filt.size() << std::endl; }
 
-
-		//Concatenate the audio data
-		//audio_data.insert( audio_data.end(), audio_filt.begin(), audio_filt.end());
-
+		//PLot the PSD of a single block
 		if(block_id == 1){
 			//Plot PSD of block after FM demodulation
 			// estimate the PSD of the block
@@ -185,15 +164,13 @@ int main(int argc, char* argv[])
 			logVector("mono_filt", vector_index, psd_est);
 		}
 
-		/*
 		//Convert audio data to 16-bits and write to standard output
 		std::vector<short int> wav_data(audio_filt.size());
 		for ( unsigned int k=0; k<audio_filt.size(); k++){
 			if (std::isnan(audio_filt[k])) wav_data[k] = 0;
 			else wav_data[k] = static_cast<short int> (audio_filt[k] * 16384);
 		}
-		fwrite(&wav_data[0], sizeof(short int), wav_data.size(), stdout);*/
-
+		fwrite(&wav_data[0], sizeof(short int), wav_data.size(), stdout);
 	}
 
 	// PROGRAM DOESN'T REACH HERE
@@ -201,17 +178,3 @@ int main(int argc, char* argv[])
 
 	return 0;
 }
-
-/* // seperated upsample, conv, and downsample
-std::vector<float> upsamp_out, conv_out;
-upsample(fm_demod, upsamp_out, audio_upsamp);
-std::cerr << " FINSIHED UPSAMPLE" << std::endl;
-convolveBlockTFIR(audio_filt, upsamp_out, audio_coeff, state_mono, audio_decim, audio_upsamp, false);
-//downsample(audio_filt, conv_out, audio_decim);
-std::cerr << " FINSIHED DOWNSAMPLE" << std::endl;*/
-
-/*
-// seperated upsample and conv-down
-std::vector<float> upsamp_out;
-//upsample(fm_demod, upsamp_out, audio_upsamp);
-//std::cerr << " upsamp out size = " << upsamp_out.size() << std::endl;*/

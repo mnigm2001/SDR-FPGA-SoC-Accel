@@ -31,6 +31,9 @@ void convolveBlockTFIR(std::vector<float> &, const std::vector<float> &, const s
 void convolveBlockUpFIR(std::vector<float> &, const std::vector<float> &, const std::vector<float> &, std::vector<float> &, \
 	const unsigned int, const unsigned int,  const bool);
 
+void convolveBlockUpWithDownFIR(std::vector<float> &y, const std::vector<float> &x, const std::vector<float> &h, std::vector<float> &state, \
+	const unsigned int audio_decim, const unsigned int audio_upsamp, bool printData);
+
 void upsample (const std::vector<float> &, std::vector<float> &, const int);
 
 void downsample(std::vector<float> &, const std::vector<float> &, const unsigned short int);
