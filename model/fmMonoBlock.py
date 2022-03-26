@@ -12,22 +12,23 @@ from scipy.io import wavfile
 from scipy import signal
 import numpy as np
 import math
+import sys
 
 # use fmDemodArctan and fmPlotPSD
-from fmSupportLib import fmDemodArctan, fmPlotPSD, compEffDemod, lpBlockFilter
+from fmSupportLib import fmDemodArctan, fmPlotPSD, compEffDemod, lpBlockFilter, convolveBlockResampleFIR, convolveBlockFastFIR
 # for take-home add your functions
 from fmMonoBasic import impResponse
 
-rf_Fs = 2.4e6
-rf_Fc = 100e3
-rf_taps = 151
-rf_decim = 10
+#rf_Fs = 2.4e6
+#rf_Fc = 100e3
+#rf_taps = 151
+#rf_decim = 10
 
-audio_Fs = 48e3
-audio_decim = 5
+#audio_Fs = 48e3
+#audio_decim = 5
 # add other settings for audio, like filter taps, ...
-audio_taps = 101
-audio_Fc = 16e3
+#audio_taps = 101
+#audio_Fc = 16e3
 
 # flag that keeps track if your code is running for
 # in-lab (il_vs_th = 0) vs takehome (il_vs_th = 1)
@@ -36,6 +37,52 @@ il_vs_th = 1
 
 
 if __name__ == "__main__":
+
+	rf_Fs, if_fs, rf_decim, audio_decim, audio_upsamp, audio_taps = 0,0,0,0,0,0
+	audio_Fs = 0.0
+	#Mode assignment
+	mode = 0
+
+	if (int(sys.argv[1]) > 0):
+		mode = int(sys.argv[1])
+		if (mode == 1):
+			print("Operating in mode 1")
+		elif (mode == 2):
+			print("Operating in mode 2")
+			rf_Fs,if_fs,audio_Fs,rf_decim,audio_decim,audio_upsamp,audio_taps = 2400000,240000,44100.0,10,800,147,101*audio_upsamp
+		elif (mode == 3):
+			print("Operating in mode 3")
+		else:
+			print("mode is value from 0 to 3")
+			exit(0)
+	else:
+		print("Operating in default mode 0")
+
+
+	print ("mode = " + str(mode))
+
+	if (mode == 0):
+		rf_Fs,if_fs,audio_Fs,rf_decim,audio_decim,audio_upsamp,audio_taps = 2400000,240000,48000.0,10,5,0,101
+	elif (mode == 1):
+		rf_Fs,if_fs,audio_Fs,rf_decim,audio_decim,audio_upsamp,audio_taps = 1440000,288000,48000.0,5,6,0,101
+	elif (mode == 2):
+		rf_Fs,if_fs,audio_Fs,rf_decim,audio_decim,audio_upsamp,audio_taps = 2400000,240000,44100.0,10,800,147,101*audio_upsamp
+	elif (mode == 3):
+		rf_Fs,if_fs,audio_Fs,rf_decim,audio_decim,audio_upsamp= 960000,320000,44100.0,3,3200,441
+		audio_taps = 101*audio_upsamp
+
+	print ("rf_fs = " + str(rf_Fs))
+	print ("if_fs = " + str(if_fs))
+	print ("audio_fs = " + str(audio_Fs))
+	print ("rf_decim = " + str(rf_decim))
+	print ("audio decim = " + str(audio_decim))
+	print ("audio_upsamp = " + str(audio_upsamp))
+	print ("audio taps = " + str(audio_taps))
+
+	#Assigning constant global variables
+	rf_Fc = 100000;
+	rf_taps = 151;
+	audio_Fc = 16000;
 
 	# read the raw IQ data from the recorded file
 	# IQ data is assumed to be in 8-bits unsigned (and interleaved)
@@ -57,7 +104,10 @@ if __name__ == "__main__":
 	else:
 		# to be updated by you for the takehome exercise
 		# with your own code for impulse response generation
-		audio_coeff = impResponse(audio_taps,240e3, audio_Fc)
+		if (mode == 0 or mode == 1):
+			audio_coeff = impResponse(audio_taps,if_fs, audio_Fc)
+		elif (mode == 2 or mode == 3):
+			audio_coeff = impResponse(audio_taps,if_fs*audio_upsamp, audio_Fc)
 
 	# set up the subfigures for plotting
 	subfig_height = np.array([0.8, 2, 1.6]) # relative heights of the subfigures
@@ -67,7 +117,15 @@ if __name__ == "__main__":
 
 	# select a block_size that is a multiple of KB
 	# and a multiple of decimation factors
-	block_size = 1024 * rf_decim * audio_decim * 2
+	if (mode == 0 or mode == 1):
+		block_size = 1024 * rf_decim * audio_decim * 2
+	elif (mode == 2):
+		block_size = 7 * rf_decim * audio_decim * 2
+	elif (mode == 3):
+		block_size = 2 * rf_decim * audio_decim * 2
+
+	print("Block size =",block_size)
+
 	block_count = 0
 
 	# states needed for continuity in block processing
@@ -105,6 +163,7 @@ if __name__ == "__main__":
 				iq_data[(block_count)*block_size+1:(block_count+1)*block_size:2],
 				zi=state_q_lpf_100k)
 
+		#i_filt, state_i_lpf_100k = convolveBlockFastFIR(iq_data[(block_count)*block_size:(block_count+1)*block_size:2], rf_coeff, state_i_lpf_100k, rf_decim)
 		if(block_count == test_block):
 			print("Filtered FR-end ", i_filt, end='\n')
 
@@ -143,22 +202,25 @@ if __name__ == "__main__":
 		else:
 			# to be updated by you for the takehome exercise
 			# with your own code for BLOCK convolution
-			audio_filt, state_mono = lpBlockFilter(audio_coeff, fm_demod, state_mono, printData)
-
+			#audio_filt, state_mono = lpBlockFilter(audio_coeff, fm_demod, state_mono, printData)
+			if (mode == 0 or mode == 1):
+				audio_filt, state_mono = convolveBlockFastFIR(fm_demod, audio_coeff, state_mono, audio_decim)
+			elif (mode == 2 or mode == 3):
+				audio_filt, state_mono = convolveBlockResampleFIR(fm_demod, audio_coeff, state_mono, audio_decim, audio_upsamp)
 		if(block_count == test_block):
 			print("Filtered Mono Audio", audio_filt, end='\n')
 
 		# downsample audio data
 		# to be updated by you during in-lab (same code for takehome)
-		audio_block = audio_filt[::audio_decim]
+		#audio_block = audio_filt[::audio_decim]
 
-		if(block_count == test_block):
-			print("Down Sampled Mono Audio", audio_block, end='\n')
+		#if(block_count == test_block):
+		#	print("Down Sampled Mono Audio", audio_block, end='\n')
 
 		# concatenate the most recently processed audio_block
 		# to the previous blocks stored already in audio_data
 		#
-		audio_data = np.concatenate((audio_data, audio_block))
+		audio_data = np.concatenate((audio_data, audio_filt))
 		#
 
 

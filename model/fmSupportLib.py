@@ -22,6 +22,45 @@ def impResponse(N_taps,Fs, Fc):
 		coeff[i] = coeff[i]*(np.sin(i*np.pi/N_taps))**2
 	return coeff
 
+def convolveBlockResampleFIR(x, h, state, audio_decim, audio_upsamp):
+	output_filt = np.zeros((int)(len(x)*audio_upsamp/audio_decim))
+
+	for m in range(0, len(x)*audio_upsamp, audio_decim):
+		phase = m%audio_upsamp
+		for n in range(phase, len(h), audio_upsamp):
+			if (m-n >= 0):
+				output_filt[(int)(m/audio_decim)] += h[n] * x[(int)((m-n)/audio_upsamp)]
+			else:
+				output_filt[(int)(m/audio_decim)] += h[n] * state[m-n+len(state)]
+
+		output_filt[(int)(m/audio_decim)] = output_filt[(int)(m/audio_decim)] * audio_upsamp
+
+	k = audio_upsamp-1
+	for i in range(audio_upsamp*len(x)-len(state), audio_upsamp*len(x)-audio_upsamp, audio_upsamp):
+		state[k] = x[(int)((i/audio_upsamp)) + 1]
+		k += audio_upsamp
+
+	return output_filt, state
+
+def convolveBlockFastFIR(x, h, state, audio_decim):
+	#print("audio_decim =",audio_decim)
+	#print("x.size = ",len(x))
+	output_filt = np.zeros((int)(np.size(x)/audio_decim))
+	#output_filt = np.zeros(1024)
+	for m in range(0, len(x), audio_decim):
+		for n in range(0, len(h)):
+			if (m-n >= 0):
+				output_filt[(int)(m/audio_decim)]	+= h[n] * x[m-n]
+			else:
+				output_filt[(int)(m/audio_decim)] += h[n] * state[m-n+len(state)]
+
+	#prepare the next state
+	k = 0
+	for i in range(len(x)-len(state), len(x)):
+		state[k] = x[i]
+		k+=1
+
+	return output_filt, state
 #Function to filter data in a single pass
 def lpFilter(h, x):
 	y = np.zeros(len(x)+len(h)-1)
