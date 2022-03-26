@@ -61,7 +61,8 @@ int main(int argc, char* argv[])
 	// and a multiple of decimation factors
 	unsigned int block_size;
 	if ( (mode == 0) || (mode == 1) ) { block_size = (1024 * rf_decim * audio_decim * 2); }
-	else if ( (mode == 2) || (mode == 3) ) { block_size = 7 * audio_decim * 10 * 2; }
+	else if (mode == 2)  { block_size = 7 * audio_decim * 10 * 2; }
+	else { block_size = 3 * audio_decim * rf_decim * 2; }
 	std::cerr << "block_size = " << block_size << std::endl;
 
 
