@@ -96,7 +96,7 @@ void printFirstLast(const std::vector<float> &vector, const char* vector_name)
 	std::cerr << ", "<< vector[vector.size()-1] << " ]" << std::endl;
 }
 
-// This function prints last n values in a vector
+// This function prints last N values in a vector
 void printLastN(const std::vector<float> &vector, const unsigned int N, const char* vector_name)
 {
 	if(vector.size() > N){
@@ -109,6 +109,7 @@ void printLastN(const std::vector<float> &vector, const unsigned int N, const ch
 	else { std::cerr << "Vector size < N" << std::endl; }
 }
 
+//Prints firstN values from the beginning of vector and lastN from the end
 void printFirstLastN(const std::vector<float> &vector, const unsigned int firstN, const unsigned int lastN, const char* vector_name)
 {
 		std::cerr << vector_name << " = [ ";

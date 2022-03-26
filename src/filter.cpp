@@ -65,35 +65,22 @@ void convolveBlockFIR(std::vector<float> &y, const std::vector<float> &x, const 
 }
 
 
-// Convolution and downsampling of y using x and h with state saving
-void convolveBlockFFIR(std::vector<float> &y, const std::vector<float> &x, const std::vector<float> &h, std::vector<float> &state, \
+// Convolution with downsampling of y using x and h with state saving
+void convolveBlockFastFIR(std::vector<float> &y, const std::vector<float> &x, const std::vector<float> &h, std::vector<float> &state, \
 	const unsigned int audio_decim, const bool printData)
 {
 
 	// allocate memory for the output (filtered) data
-	//y.clear(); y.resize(ceil(x.size()/static_cast<float>(audio_decim)), static_cast<float>(0));
 	y.clear(); y.resize(x.size()/audio_decim, static_cast<float>(0));
 
 	for (int m=0; m<=(int)x.size(); m+=audio_decim){
 			for (int n=0; n<(int)h.size(); n++){
 				if (m-n >= 0){
-					y[m/audio_decim]	+= h[n] * x[m-n];
-					//if ( printData ) { std::cerr << "y[" << m/audio_decim << "] = " << "h[" << n << "] * " << "x[" << m-n << "]" << std::endl; }
-					//if ( printData && ((printCount < 9) || (printCount > 97)) ) { fprintf( stderr, "X\ty[%d] = h[%d] * x[%d]\t %f = %f * %f \n",m/audio_decim, n, (m-n)/audio_upsamp, y[m/audio_decim], h[n], x[(m-n)/audio_upsamp]);}
-				}
+					y[m/audio_decim]	+= h[n] * x[m-n]; }
 				else{
-					y[m/audio_decim] += h[n] * state[m-n+state.size()];
-					//if ( printData ) { std::cerr << "y[" << m/audio_decim << "] = " << "h[" << n << "] * " << "state[" << m-n+state.size() << "]" << std::endl; }
-				}
+					y[m/audio_decim] += h[n] * state[m-n+state.size()]; }
 			}
-			//if(printData) { fprintf( stderr, "y = %f \t", y[m/audio_decim]); }
 	}
-
-	/*
-	if( printData ){
-		std::cout << " start state saving" << std::endl;
-		std::cout << "x size = " << x.size() << ", state.size() = " << state.size() << ", x.size()-state.size() = " << x.size()-state.size() << std::endl;
-	}*/
 
 	//Prepare next state
 	int k=0;
@@ -103,63 +90,8 @@ void convolveBlockFFIR(std::vector<float> &y, const std::vector<float> &x, const
 	}
 }
 
-
-void convolveBlockUpFIR(std::vector<float> &y, const std::vector<float> &x, const std::vector<float> &h, std::vector<float> &state, \
-	const unsigned int audio_decim, const unsigned int audio_upsamp, const bool printData)
-{
-	// allocate memory for the output (filtered) data
-	y.clear(); y.resize((x.size()*audio_upsamp)/audio_decim, static_cast<float>(0));
-	//cout << "audio_decim = " << audio_decim << ", audio_upsamp = " << audio_upsamp << endl;
-	//cout << "x size = " << x.size() << ", h size = " << h.size() << ", y size = " << y.size() << endl;
-	//printRealVector(x);
-
-	int printCount = 0;
-	for (int m=0; m<(int)(x.size()*audio_upsamp); m+=audio_decim){
-
-		int phase = (m)%audio_upsamp;
-		//if ( printData ) { std::cerr << " phase = " << phase << std::endl; }
-		printCount = 0;
-		for (int n=phase; n<(int)h.size(); n+=audio_upsamp){
-
-			//if ( printData && ((printCount < 9) || (printCount > 97)) ) { fprintf( stderr, "m = %d\t n = %d \t m-n = %d  \t phase = %d \t\t", m, n, m-n, phase);}
-
-			if ((m-n) >= 0){
-				y[m/audio_decim]	+= h[n] * x[(m-n)/audio_upsamp];
-				//if ( printData && (phase==0) ) { std::cerr << "y[" << m/audio_decim << "] = " << "h[" << n << "] * " << "x[" << m-n << "]" << std::endl; }
-				//if ( printData && ((printCount < 9) || (printCount > 97)) ) { fprintf( stderr, "X\ty[%d] = h[%d] * x[%d]\t %f = %f * %f \n",m/audio_decim, n, (m-n)/audio_upsamp, y[m/audio_decim], h[n], x[(m-n)/audio_upsamp]);}
-
-			}
-			else{
-				y[m/audio_decim] += h[n] * state[m-n+state.size()];
-				//if ( printData && (phase==0) ) { std::cerr << "y[" << m/audio_decim << "] = " << "h[" << n << "] * " << "state[" << m-n+state.size() << "]" << std::endl; }
-				//if ( printData && ((printCount < 9) || (printCount > 97))  ) { fprintf( stderr, "STATE\ty[%d] = h[%d] * state[%d]\t %f = %f * %f \n", m/audio_decim, n, m-n+state.size(), y[m/audio_decim], h[n], state[m-n+state.size()] );}
-			}
-			printCount++;
-		}
-		//Amplify
-		//if ( printData ) { fprintf( stderr, "y_before = %f\t", y[m/audio_decim] );}
-		y[m/audio_decim] = y[m/audio_decim] * audio_upsamp;
-		//if ( printData ) { fprintf( stderr, "y_amp = %f\n", y[m/audio_decim] );}
-	}
-
-	/*
-	if( printData ){
-		std::cout << " start state saving" << std::endl;
-		std::cout << "x size = " << x.size() << ", state.size() = " << state.size() << ", audio_upsamp*x.size() = " << audio_upsamp*x.size() << ", audio_upsamp*x.size()-state.size() = " << audio_upsamp*x.size()-state.size() << std::endl;
-	}*/
-
-	//Prepare next state
-	int k=146;
-	for (int i=audio_upsamp*x.size()-state.size(); i<(int)(audio_upsamp*x.size());i+=audio_upsamp){
-		//if( printData) { fprintf(stderr, "k = %d\t i = %d\ti/upsamp = %d\tstate = %f\tx = %f\n", k, i, i/audio_upsamp, state[k], x[i/audio_upsamp]); }
-		state[k] = x[i/audio_upsamp];
-		k+=audio_upsamp;
-	}
-	//printRealVector(state);
-}
-
-// NO downsampling
-void convolveBlockUpWithDownFIR(std::vector<float> &y, const std::vector<float> &x, const std::vector<float> &h, std::vector<float> &state, \
+// Convolution with resampling of y using x and h with state saving
+void convolveBlockResampleFIR(std::vector<float> &y, const std::vector<float> &x, const std::vector<float> &h, std::vector<float> &state, \
 	const unsigned int audio_decim, const unsigned int audio_upsamp, bool printData)
 {
 	// allocate memory for the output (filtered) data
@@ -167,99 +99,32 @@ void convolveBlockUpWithDownFIR(std::vector<float> &y, const std::vector<float> 
 
 	for (int m=0; m<(int)(x.size()*audio_upsamp); m+=audio_decim){
 		int phase = (m)%audio_upsamp;
-
-		//Debug variables
-		int count = 0;
-		bool dotFlag = true;
-		int mless = 2500;
-		int numbegin = 7;
-		int numend = 97;
-		//if((phase == 146) && (m<mless)){ fprintf(stderr, " &&&\n");}
-
 			for (int n=phase; n<(int)h.size(); n+=audio_upsamp){
-
-				//if(((count < numbegin) || (count > numend)) && (m<mless)) { fprintf(stderr,  "m = %d\t n = %d  \t m-n = %d  phase = %d \t", m, n, m-n, phase); }
-				//else{ if(dotFlag && (m<mless)) {fprintf(stderr, "\t...\n");} dotFlag = false;}
-
 				if ((m-n) >= 0){
-					y[m/audio_decim]	+= h[n] * x[(m-n)/audio_upsamp];
-					//if(((count < numbegin) || (count > numend)) && (m<mless)) { fprintf(stderr, "X\t y[%d] = h[%d] * x[%d]\t%f = %f * %f\n", m/audio_decim, n, (m-n)/audio_upsamp, y[m/audio_decim], h[n], x[(m-n)/audio_upsamp]); }
-					//else{ if(dotFlag && (m<mless)) {fprintf(stderr, "\t...\n");} dotFlag = false;}
-				}
+					y[m/audio_decim]	+= h[n] * x[(m-n)/audio_upsamp]; }
 				else{
-					y[m/audio_decim] += h[n] * state[m-n+state.size()];
-					//if(((count < numbegin) || (count > numend)) && (m<mless)) { fprintf(stderr, "STATE\ty[%d] = h[%d] * state[%d]\t%f = %f * %f\n", m/audio_decim, n, m-n+state.size(), y[m/audio_decim], h[n], state[m-n+state.size()]); }
-					//else { if(dotFlag && (m<mless)) {fprintf(stderr, "\t...\n");} dotFlag = false;}
-				}
-				count++;
+					y[m/audio_decim] += h[n] * state[m-n+state.size()]; }
 			}
-			//if((m<mless)) { fprintf(stderr, "____________________________________\n"); }
-			//Amplify
+			//Amplify output signal
 			y[m/audio_decim] += y[m/audio_decim] * audio_upsamp;
 	}
 
-	//printFirstLastN(x, 2, 100, "x");
 	//Prepare next state
-	//fprintf(stderr, "saved state values = [ ");
 	int k=audio_upsamp-1;
 	for (int i=audio_upsamp*x.size()-state.size(); i<(int)(audio_upsamp*x.size() - audio_upsamp);i+=audio_upsamp){
 		state[k] = x[(i/audio_upsamp )+ 1];
-		//fprintf(stderr, "%f, ",state[k]);
 		k+=audio_upsamp;
 	}
-	//fprintf(stderr, "]\n");
 }
 
-/*
-// Convolution and resampling of y using x and h with state saving
-void convolveBlockUpFIR(std::vector<float> &y, const std::vector<float> &x, const std::vector<float> &h, std::vector<float> &state, \
-	const unsigned int audio_decim, const unsigned int audio_upsamp, const bool printData)
-{
-	// allocate memory for the output (filtered) data
-	y.clear(); y.resize(x.size()*(audio_upsamp/audio_decim), static_cast<float>(0));
-
-	for (int m=0; m<(int)(x.size()*audio_upsamp); m+=audio_decim){
-
-		int phase = (m/audio_decim)%audio_upsamp;
-		//if ( printData ) {std::cerr << "phase = " << phase << std::endl;}
-
-			for (int n=phase; n<(int)h.size(); n+=audio_upsamp){
-				if (m-n >= 0){
-					y[m/audio_decim]	+= h[n] * x[m-n];
-					//if ( printData ) { std::cerr << "y[" << m/audio_decim << "] = " << "h[" << n << "] * " << "x[" << m-n << "]" << std::endl; }
-				}
-				else{
-					y[m/audio_decim] += h[n] * state[m-n+state.size()];
-					//if ( printData ) { std::cerr << "y[" << m/audio_decim << "] = " << "h[" << n << "] * " << "state[" << m-n+state.size() << "]" << std::endl; }
-				}
-			}
-			//Amplify
-			y[m/audio_decim] = y[m/audio_decim] * audio_upsamp;
-	}
-
-	//std::cerr << "x size = " << x.size() << ", h size = " << h.size() << "y _size = " << y.size() << std::endl;
-
-	//Prepare next state
-	int k=0;
-	for (int i=x.size()-state.size(); i<(int)x.size();i++){
-		state[k] = x[i];
-		k++;
-	}
-}
-*/
 
 //UP sampling
-void upsample (const std::vector<float> &x, std::vector<float> &xu, const int up_rate){
+void upsample (const std::vector<float> &x, std::vector<float> &xu, const int up_rate)
+{
 	xu.clear(); xu.resize(x.size()*up_rate, static_cast<float>(0));
-
 	for(int i=0; i<(int)(x.size()*up_rate); i++){
-		if((i%up_rate) == 0){
-			xu[i] = x[i/up_rate];
-		}
-		else{
-			xu[i] = 0;
-		}
-
+		if((i%up_rate) == 0){ u[i] = x[i/up_rate]; }
+		else{ xu[i] = 0; }
 	}
 }
 
@@ -268,7 +133,6 @@ void downsample(std::vector<float> &output, const std::vector<float> &input, con
 {
   // allocate memory for the output
 	output.clear(); output.resize(ceil(input.size()/static_cast<float> (ds_coeff)), 0.0);
-
   for(unsigned int i = 0; i < output.size(); i++)
   {
     output[i] = input[i*ds_coeff];
