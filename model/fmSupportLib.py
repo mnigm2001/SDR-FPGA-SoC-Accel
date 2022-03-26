@@ -259,7 +259,7 @@ def estimatePSD(samples, NFFT, Fs):
 		# compute the estimate for each bin
 		psd_est[k] = psd_est[k] / no_segments
 	print("psd_est size = ",len(psd_est), end='\n')
-	print("psd_est = ",psd_est, end='\n')
+	#print("psd_est = ",psd_est, end='\n')
 
 	# the frequency vector and PSD estimate
 	return freq, psd_est

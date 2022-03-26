@@ -122,7 +122,7 @@ if __name__ == "__main__":
 	elif (mode == 2):
 		block_size = 7 * rf_decim * audio_decim * 2
 	elif (mode == 3):
-		block_size = 2 * rf_decim * audio_decim * 2
+		block_size = 3 * rf_decim * audio_decim * 2
 
 	print("Block size =",block_size)
 
@@ -145,28 +145,31 @@ if __name__ == "__main__":
 	# if the number of samples in the last block is less than the block size
 	# it is fine to ignore the last few samples from the raw IQ file
 	while (block_count+1)*block_size < len(iq_data):
-
+		print('Processing block ' + str(block_count))
 		# if you wish to have shorter runtimes while troubleshooting
 		# you can control the above loop exit condition as you see fit
+		'''
 		if(block_count == test_block):
 			print('Processing block ' + str(block_count))
 			printData = False
 		else:
 			printData = False
-
+		'''
 
 		# filter to extract the FM channel (I samples are even, Q samples are odd)
+
 		i_filt, state_i_lpf_100k = signal.lfilter(rf_coeff, 1.0, \
 				iq_data[(block_count)*block_size:(block_count+1)*block_size:2],
 				zi=state_i_lpf_100k)
 		q_filt, state_q_lpf_100k = signal.lfilter(rf_coeff, 1.0, \
 				iq_data[(block_count)*block_size+1:(block_count+1)*block_size:2],
 				zi=state_q_lpf_100k)
-
-		#i_filt, state_i_lpf_100k = convolveBlockFastFIR(iq_data[(block_count)*block_size:(block_count+1)*block_size:2], rf_coeff, state_i_lpf_100k, rf_decim)
+		'''
+		i_filt, state_i_lpf_100k = convolveBlockFastFIR(iq_data[(block_count)*block_size:(block_count+1)*block_size:2], rf_coeff, state_i_lpf_100k, rf_decim)
+		q_filt, state_q_lpf_100k = convolveBlockFastFIR(iq_data[(block_count)*block_size+1:(block_count+1)*block_size:2], rf_coeff, state_q_lpf_100k, rf_decim)
 		if(block_count == test_block):
-			print("Filtered FR-end ", i_filt, end='\n')
-
+			print("Filtered and Downsampled FR-end ", i_filt, end='\n')
+		'''
 		# downsample the I/Q data from the FM channel
 		i_ds = i_filt[::rf_decim]
 		q_ds = q_filt[::rf_decim]
@@ -186,6 +189,7 @@ if __name__ == "__main__":
 			# you MUST have also "custom" state-saving for your own FM demodulator
 			#dummy_fm, dummy_state = np.array([]), np.array([])
 
+			#fm_demod, state_IQ = compEffDemod(i_filt, q_filt, state_IQ)
 			fm_demod, state_IQ = compEffDemod(i_ds, q_ds, state_IQ)
 			#fm_demod, state_phase = fmDemodArctan(i_ds, q_ds, state_phase)
 
@@ -209,6 +213,7 @@ if __name__ == "__main__":
 				audio_filt, state_mono = convolveBlockResampleFIR(fm_demod, audio_coeff, state_mono, audio_decim, audio_upsamp)
 		if(block_count == test_block):
 			print("Filtered Mono Audio", audio_filt, end='\n')
+			print("Audio_filt data size =" + str(len(audio_filt)))
 
 		# downsample audio data
 		# to be updated by you during in-lab (same code for takehome)
@@ -227,6 +232,7 @@ if __name__ == "__main__":
 		# to save runtime select the range of blocks to log data
 		# this includes both saving binary files as well plotting PSD
 		# below we assume we want to plot for graphs for blocks 10 and 11
+		'''
 		if block_count >= 1 and block_count < 2:
 
 			#print("fm_demod size= ", len(fm_demod), end='\n')
@@ -251,9 +257,9 @@ if __name__ == "__main__":
 			fmPlotPSD(ax2, audio_data, audio_Fs/1e3, subfig_height[2], 'Downsampled Mono Audio')
 			# save figure to file
 			fig.savefig("../data/fmMonoBlock" + str(block_count) + ".png")
-
+		'''
 		block_count += 1
-
+	print('Block count =' + str(block_count))
 	print("audio_data size = ", len(audio_data), end='\n')
 	print("audio_data = ", audio_data, end='\n')
 	print('Finished processing all the blocks from the recorded I/Q samples')
