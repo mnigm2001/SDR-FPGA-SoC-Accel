@@ -123,7 +123,7 @@ void upsample (const std::vector<float> &x, std::vector<float> &xu, const int up
 {
 	xu.clear(); xu.resize(x.size()*up_rate, static_cast<float>(0));
 	for(int i=0; i<(int)(x.size()*up_rate); i++){
-		if((i%up_rate) == 0){ u[i] = x[i/up_rate]; }
+		if((i%up_rate) == 0){ xu[i] = x[i/up_rate]; }
 		else{ xu[i] = 0; }
 	}
 }

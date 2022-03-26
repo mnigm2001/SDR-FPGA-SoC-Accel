@@ -100,7 +100,7 @@ int main(int argc, char* argv[])
 				std::cerr << "block_size = " << block_size << std::endl;
 				exit(1);
 			}
-		 //if( block_id < 300){ std::cerr << "\n___________________Read block " << block_id << "_________________" << std::endl; }
+		 if( block_id < 300){ std::cerr << "\n___________________Read block " << block_id << "_________________" << std::endl; }
 
 		//debugging stuff, temporary
 		if ( block_id < test_block  ) { printData = true; }
@@ -119,13 +119,13 @@ int main(int argc, char* argv[])
 		// Front-end I data filtering and downsampling
 		std::vector<float> I_filt;
 		std::vector<float> I_decim;
-		convolveBlockFFIR(I_filt, I_in_block, rf_coeff, I_state, rf_decim, false);
+		convolveBlockFastFIR(I_filt, I_in_block, rf_coeff, I_state, rf_decim, false);
 		//if( printData ) { std::cerr << "I_filt size = " << I_filt.size() << std::endl; }
 
 		// Front-end Q data filtering and downsampling
 		std::vector<float> Q_filt;
 		std::vector<float> Q_decim;
-		convolveBlockFFIR(Q_filt, Q_in_block, rf_coeff, Q_state, rf_decim, false);
+		convolveBlockFastFIR(Q_filt, Q_in_block, rf_coeff, Q_state, rf_decim, false);
 
 		// FM demod
 		std::vector<float> fm_demod;
@@ -135,8 +135,8 @@ int main(int argc, char* argv[])
 		//Extracting Mono Audio
 		// extract the mono audio data through filtering
 		std::vector<float> audio_filt;
-		if((mode == 0) || (mode == 1)) { convolveBlockFFIR(audio_filt, fm_demod, audio_coeff, state_mono, audio_decim, printData); }
-		else if ((mode == 2) || (mode == 3)) { convolveBlockUpWithDownFIR(audio_filt, fm_demod, audio_coeff, state_mono, audio_decim, audio_upsamp, printData); }
+		if((mode == 0) || (mode == 1)) { convolveBlockFastFIR(audio_filt, fm_demod, audio_coeff, state_mono, audio_decim, printData); }
+		else if ((mode == 2) || (mode == 3)) { convolveBlockResampleFIR(audio_filt, fm_demod, audio_coeff, state_mono, audio_decim, audio_upsamp, printData); }
 		if( printData ) { std::cerr << "audio_filt size = " << audio_filt.size() << std::endl; }
 
 		//PLot the PSD of a single block
