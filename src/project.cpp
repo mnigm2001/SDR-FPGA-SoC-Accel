@@ -165,8 +165,8 @@ int main(int argc, char* argv[])
 		std::cerr << "left audio "<< audio_allpass[0] << std::endl;
 		std::cerr << "left audio"<< audio_allpass[1] << std::endl;
 		std::cerr << "left audio"<< audio_allpass[2] << std::endl;
-		std::cerr << "left audio "<< audio_allpass[5117] << std::endl;
-		std::cerr << "left audio "<< audio_allpass[5118] << std::endl;
+		std::cerr << "left audio "<< audio_allpass[1021] << std::endl;
+		std::cerr << "left audio "<< audio_allpass[511] << std::endl;
 		std::cerr << "left audio "<< audio_allpass[5119] << std::endl;
 
 		//filter stereo_taps
@@ -249,10 +249,13 @@ int main(int argc, char* argv[])
 		} */
 
 		//Convert audio data to 16-bits and write to standard output
-		std::vector<short int> wav_data(audiodata_R.size());
-		for ( unsigned int k=0; k<audiodata_R.size(); k++){
-			if (std::isnan(audiodata_R[k])) wav_data[k] = 0;
-			else wav_data[k] = static_cast<short int> (audiodata_R[k] * 16384);
+		std::vector<short int> wav_data(audiodata_L.size()*2);
+		for ( unsigned int k=0; k<audiodata_L.size(); k++){
+			if (std::isnan(audiodata_L[k])) wav_data[k*2] = 0;
+			else wav_data[k*2] = static_cast<short int> (audiodata_L[k] * 16384);
+
+			if (std::isnan(audiodata_R[k])) wav_data[k*2+1] = 0;
+			else wav_data[k*2+1] = static_cast<short int> (audiodata_R[k] * 16384);
 		}
 		fwrite(&wav_data[0], sizeof(short int), wav_data.size(), stdout);
 	}
