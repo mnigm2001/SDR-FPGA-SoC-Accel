@@ -15,6 +15,12 @@ Ontario, Canada
 #include <cmath>
 
 // declaration of a function prototypes
+void allPass(const std::vector<float> &,std::vector<float> &,std::vector<float> &);
+
+void bandPass(float, float, float, unsigned short int, std::vector<float> &);
+
+void fmPLL(const std::vector<float> &,std::vector<float> &,std::vector<float> & ,float , float , float , float , float);
+
 void impulseResponseLPF(float, float, unsigned short int, std::vector<float> &);
 
 void convolveFIR(std::vector<float> &, const std::vector<float> &, const std::vector<float> &);

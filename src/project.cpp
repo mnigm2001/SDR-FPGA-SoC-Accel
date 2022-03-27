@@ -48,6 +48,8 @@ int main(int argc, char* argv[])
 
 	int audio_Fc = 16000;
 
+	int stereo_taps=151;
+
 	// coefficients for the front-end low-pass filter
 	std::vector<float> rf_coeff;
 	impulseResponseLPF(rf_Fs, rf_Fc, rf_taps, rf_coeff);
@@ -56,6 +58,13 @@ int main(int argc, char* argv[])
 	std::vector<float> audio_coeff;
 	if ( (mode == 0) || (mode == 1) ) { impulseResponseLPF(if_fs, audio_Fc, audio_taps, audio_coeff); }
 	else if ( (mode == 2) || (mode == 3) ) { impulseResponseLPF(if_fs*audio_upsamp, audio_Fc, audio_taps, audio_coeff); }
+
+	//stereo coefficients
+	std::vector<float> carrier_coeff;
+	std::vector<float> stereo_coeff;
+	bandPass(if_fs,18.5e3,19.5e3,stereo_taps,carrier_coeff);
+	bandPass(if_fs,22e3,54e3,stereo_taps,stereo_coeff);
+
 
 	// select a block_size that is a multiple of KB
 	// and a multiple of decimation factors
@@ -77,6 +86,18 @@ int main(int argc, char* argv[])
 	std::vector<float> state_mono;
 	state_mono.resize(audio_taps-1, static_cast<float>(0));
 	std::cerr << " state_mono size = " << state_mono.size() << std::endl;
+
+	//states for stereo processing
+	std::vector<float> state_stereo;
+	state_stereo.resize(stereo_taps-1, static_cast<float>(0));
+	std::vector<float> state_carrier;
+	state_carrier.resize(stereo_taps-1, static_cast<float>(0));
+	std::vector<float> state_stereofilt;
+	state_stereofilt.resize(audio_taps-1, static_cast<float>(0));
+	std::vector<float> state_allpass;
+	state_allpass.resize(int((stereo_taps-1)/2), static_cast<float>(0));
+	std::vector<float> state_PLL{0.0,0.0,1.0,0.0,1.0,0};
+
 
 	// Parameters storing each I and Q block
 	std::vector<float> I_in_block;
@@ -135,11 +156,73 @@ int main(int argc, char* argv[])
 
 		//Extracting Mono Audio
 		// extract the mono audio data through filtering
+
+		//apply all pass filter
+		std::vector<float> audio_allpass;
+		allPass(fm_demod,state_allpass,audio_allpass);
+
+		std::cerr << "mixer" << audio_allpass.size() << std::endl;
+		std::cerr << "left audio "<< audio_allpass[0] << std::endl;
+		std::cerr << "left audio"<< audio_allpass[1] << std::endl;
+		std::cerr << "left audio"<< audio_allpass[2] << std::endl;
+		std::cerr << "left audio "<< audio_allpass[5117] << std::endl;
+		std::cerr << "left audio "<< audio_allpass[5118] << std::endl;
+		std::cerr << "left audio "<< audio_allpass[5119] << std::endl;
+
+		//filter stereo_taps
+		std::vector<float> stereo_filt;
+		std::vector<float> carrier_filt;
+		convolveBlockFIR(stereo_filt, fm_demod,stereo_coeff,state_stereo);
+		convolveBlockFIR(carrier_filt, fm_demod,carrier_coeff,state_carrier);
+
+
 		std::vector<float> audio_filt;
-		if((mode == 0) || (mode == 1)) { convolveBlockFastFIR(audio_filt, fm_demod, audio_coeff, state_mono, audio_decim, printData); }
-		else if ((mode == 2) || (mode == 3)) { convolveBlockResampleFIR(audio_filt, fm_demod, audio_coeff, state_mono, audio_decim, audio_upsamp, printData); }
+		if((mode == 0) || (mode == 1)) { convolveBlockFastFIR(audio_filt, audio_allpass, audio_coeff, state_mono, audio_decim, printData); }
+		else if ((mode == 2) || (mode == 3)) { convolveBlockResampleFIR(audio_filt, audio_allpass, audio_coeff, state_mono, audio_decim, audio_upsamp, printData); }
 		if( printData ) { std::cerr << "audio_filt size = " << audio_filt.size() << std::endl; }
 
+		//PLL
+		std::vector<float> PLL;
+		fmPLL(carrier_filt,PLL,state_PLL,19e3,if_fs,2.0,0.0,0.01);
+
+
+
+
+		//mixer
+		std::vector<float> mixer;
+		mixer.resize(stereo_filt.size(), 0.0);
+		for (unsigned int z=0; z<mixer.size(); z++){
+			mixer[z]=stereo_filt[z]*PLL[z]*2;
+		}
+
+		//filter after mixing
+		std::vector<float> stereo_final;
+		if((mode == 0) || (mode == 1)) { convolveBlockFastFIR(stereo_final, mixer, audio_coeff, state_stereofilt, audio_decim,printData); }
+		else if ((mode == 2) || (mode == 3)) { convolveBlockResampleFIR(stereo_final, mixer, audio_coeff, state_stereofilt, audio_decim, audio_upsamp,printData); }
+
+
+
+
+
+		//combination
+		std::vector<float> audiodata_L;
+		audiodata_L.resize(stereo_final.size(), 0.0);
+		std::vector<float> audiodata_R;
+		audiodata_R.resize(stereo_final.size(), 0.0);
+		for (unsigned int s=0; s<audiodata_L.size(); s++){
+			audiodata_L[s]=stereo_final[s]+audio_filt[s];
+			audiodata_R[s]=audio_filt[s]-stereo_final[s];
+		}
+
+
+
+
+
+
+
+
+
+/*
 		//PLot the PSD of a single block
 		if(block_id == 1){
 			//Plot PSD of block after FM demodulation
@@ -163,16 +246,18 @@ int main(int argc, char* argv[])
 			genIndexVector(vector_index, audio_filt.size());
 			// log the PSD data
 			logVector("mono_filt", vector_index, psd_est);
-		}
+		} */
 
 		//Convert audio data to 16-bits and write to standard output
-		std::vector<short int> wav_data(audio_filt.size());
-		for ( unsigned int k=0; k<audio_filt.size(); k++){
-			if (std::isnan(audio_filt[k])) wav_data[k] = 0;
-			else wav_data[k] = static_cast<short int> (audio_filt[k] * 16384);
+		std::vector<short int> wav_data(audiodata_R.size());
+		for ( unsigned int k=0; k<audiodata_R.size(); k++){
+			if (std::isnan(audiodata_R[k])) wav_data[k] = 0;
+			else wav_data[k] = static_cast<short int> (audiodata_R[k] * 16384);
 		}
 		fwrite(&wav_data[0], sizeof(short int), wav_data.size(), stdout);
 	}
+
+
 
 	// PROGRAM DOESN'T REACH HERE
 	//std::cerr << "Run: gnuplot -e 'set terminal png size 1024,768' ../data/Graphing/mono_psd.gnuplot > ../data/Figures/mono_psd.png\n";

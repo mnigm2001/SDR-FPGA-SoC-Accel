@@ -10,6 +10,88 @@ Ontario, Canada
 #include "filter.h"
 #include "iofunc.h"
 
+void allPass(const std::vector<float> &input_block,std::vector<float> &state_block,std::vector<float> &output_block){
+	std::vector<float> tmp;
+	output_block.clear();
+	tmp.clear();
+
+	int size= state_block.size()+1;
+	tmp=state_block;
+
+	for (int unsigned k=0; k<state_block.size(); k++){
+		state_block[state_block.size()-1-k]=input_block[input_block.size()-1-k];
+	}
+
+	tmp.insert(tmp.end(), input_block.begin(), (input_block.end()-tmp.size()));
+	output_block=tmp;
+}
+
+void fmPLL(const std::vector<float> &PLLIn,std::vector<float> &ncoOut,std::vector<float> &state ,float freq, float Fs, float ncoScale, float phaseAdjust, float normBandwidth){
+	float Cp=2.666;
+	float Ci=3.555;
+
+	float Kp= normBandwidth*Cp;
+	float Ki= (normBandwidth*normBandwidth)*Ci;
+
+	ncoOut.clear(); ncoOut.resize(PLLIn.size()+1, 0.0);
+
+	float integrator = state[0];
+	float phaseEst = state[1];
+	float feedbackI = state[2];
+	float feedbackQ = state[3];
+	ncoOut[0]=state[4];
+	float trigOffset = state[5];
+
+	float errorI,errorQ,errorD,trigArg;
+
+	for (int unsigned k=0; k<PLLIn.size(); k++){
+		// phase detector
+		errorI = PLLIn[k] * (feedbackI);
+		errorQ = PLLIn[k] * (-1*feedbackQ);
+
+		//four-quadrant arctangent discriminator for phase error detection
+		errorD = std::atan2(errorQ, errorI);
+
+		//loop filter
+		integrator = integrator + Ki*errorD;
+
+		//update phase estimate
+		phaseEst = phaseEst + Kp*errorD + integrator;
+
+		//internal oscillator
+		trigOffset += 1;
+		trigArg = 2*PI*(freq/Fs)*(trigOffset) + phaseEst;
+		feedbackI = std::cos(trigArg);
+		feedbackQ = std::sin(trigArg);
+		ncoOut[k+1] = std::cos(trigArg*ncoScale + phaseAdjust);
+	}
+
+	state[0]=integrator;
+	state[1]=phaseEst;
+	state[2]=feedbackI;
+	state[3]=feedbackQ;
+	state[4]=ncoOut.back();
+	state[5]=trigOffset;
+}
+
+void bandPass(float Fs, float Fb, float Fe, unsigned short int N_taps, std::vector<float> &coeff){
+	coeff.clear(); coeff.resize(N_taps, 0.0);
+	float Normcenter = ((Fe+Fb)/2)/(Fs/2);
+	float Normpass = (Fe-Fb)/(Fs/2);
+
+	for (int i=0; i<N_taps; i++){
+		if (i==(N_taps-1)/2){
+			coeff[i] = Normpass;
+		}
+		else{
+			coeff[i] = Normpass*((std::sin(PI*Normpass/2*(i-(N_taps-1)/2)))/(PI*Normpass/2*(i-(N_taps-1)/2)));
+		}
+		coeff[i]= coeff[i]*std::cos(i*(PI)*Normcenter);
+		coeff[i] = coeff[i]*(std::sin(i*PI/N_taps))*(std::sin(i*PI/N_taps));
+	}
+}
+
+
 // function to compute the impulse response "h" based on the sinc function
 void impulseResponseLPF(float Fs, float Fc, unsigned short int num_taps, std::vector<float> &h)
 {
