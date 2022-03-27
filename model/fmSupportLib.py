@@ -10,6 +10,85 @@
 import numpy as np
 import math, cmath
 
+def fmPll(pllIn, freq, Fs,state,ncoScale = 2.0, phaseAdjust = 0.0, normBandwidth = 0.01,):
+
+	# scale factors for proportional/integrator terms
+	# these scale factors were derived assuming the following:
+	# damping factor of 0.707 (1 over square root of 2)
+	# there is no oscillator gain and no phase detector gain
+	Cp = 2.666
+	Ci = 3.555
+
+	# gain for the proportional term
+	Kp = (normBandwidth)*Cp
+	# gain for the integrator term
+	Ki = (normBandwidth*normBandwidth)*Ci
+
+	# output array for the NCO
+	ncoOut = np.empty(len(pllIn)+1)
+
+	# initialize internal state
+	#integrator = 0.0
+	#phaseEst = 0.0
+	#feedbackI = 1.0
+	#feedbackQ = 0.0
+	#ncoOut[0] = 1.0
+	#trigOffset = 0
+	integrator = state[0]
+	phaseEst = state[1]
+	feedbackI = state[2]
+	feedbackQ = state[3]
+	ncoOut[0] = state[4]
+	trigOffset = state[5]
+	# note: state saving will be needed for block processing
+
+	for k in range(len(pllIn)):
+
+		# phase detector
+		errorI = pllIn[k] * (+feedbackI)  # complex conjugate of the
+		errorQ = pllIn[k] * (-feedbackQ)  # feedback complex exponential
+
+		# four-quadrant arctangent discriminator for phase error detection
+		errorD = math.atan2(errorQ, errorI)
+
+		# loop filter
+		integrator = integrator + Ki*errorD
+
+		# update phase estimate
+		phaseEst = phaseEst + Kp*errorD + integrator
+
+		# internal oscillator
+		trigOffset += 1
+		trigArg = 2*math.pi*(freq/Fs)*(trigOffset) + phaseEst
+		feedbackI = math.cos(trigArg)
+		feedbackQ = math.sin(trigArg)
+		ncoOut[k+1] = math.cos(trigArg*ncoScale + phaseAdjust)
+		
+	stateout = [integrator,phaseEst,feedbackI,feedbackQ,ncoOut[-1],trigOffset]
+	# for stereo only the in-phase NCO component should be returned
+	# for block processing you should also return the state
+	return ncoOut,stateout
+	# for RDS add also the quadrature NCO component to the output
+	
+
+#Function to generate impulse response coefficients
+def bandPass(N_taps,Fs, Fb,Fe):
+	coeff = np.zeros(N_taps)
+	Normcenter = ((Fe+Fb)/2)/(Fs/2)
+	Normpass = (Fe-Fb)/(Fs/2)
+	
+	for i in range(0,N_taps):
+		if (i==(N_taps-1)/2):
+			coeff[i] = Normpass
+		else:
+			coeff[i] = Normpass*((np.sin(np.pi*Normpass/2*(i-(N_taps-1)/2)))/(np.pi*Normpass/2*(i-(N_taps-1)/2)))
+		
+		coeff[i]= coeff[i]*np.cos(i*(np.pi)*Normcenter)
+		coeff[i] = coeff[i]*(np.sin(i*np.pi/N_taps))**2
+	return coeff
+
+
+
 #Function to generate impulse response coefficients
 def impResponse(N_taps,Fs, Fc):
 	coeff = np.zeros(N_taps)
