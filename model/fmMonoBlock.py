@@ -15,7 +15,7 @@ import math
 import sys
 
 # use fmDemodArctan and fmPlotPSD
-from fmSupportLib import fmDemodArctan, fmPlotPSD, compEffDemod, lpBlockFilter, convolveBlockResampleFIR, convolveBlockFastFIR, fmPll,bandPass 
+from fmSupportLib import fmDemodArctan, fmPlotPSD, compEffDemod, lpBlockFilter, convolveBlockResampleFIR, convolveBlockFastFIR, fmPll,bandPass, allPass 
 # for take-home add your functions
 from fmMonoBasic import impResponse
 
@@ -41,7 +41,7 @@ if __name__ == "__main__":
 	rf_Fs, if_fs, rf_decim, audio_decim, audio_upsamp, audio_taps = 0,0,0,0,0,0
 	audio_Fs = 0.0
 	#Mode assignment
-	mode = 0
+	mode = 2
 
 #	if (int(sys.argv[1]) > 0):
 #		mode = int(sys.argv[1])
@@ -66,7 +66,8 @@ if __name__ == "__main__":
 	elif (mode == 1):
 		rf_Fs,if_fs,audio_Fs,rf_decim,audio_decim,audio_upsamp,audio_taps = 1440000,288000,48000.0,5,6,0,101
 	elif (mode == 2):
-		rf_Fs,if_fs,audio_Fs,rf_decim,audio_decim,audio_upsamp,audio_taps = 2400000,240000,44100.0,10,800,147,101*audio_upsamp
+		rf_Fs,if_fs,audio_Fs,rf_decim,audio_decim,audio_upsamp = 2400000,240000,44100.0,10,800,147
+		audio_taps=101*audio_upsamp
 	elif (mode == 3):
 		rf_Fs,if_fs,audio_Fs,rf_decim,audio_decim,audio_upsamp= 960000,320000,44100.0,3,3200,441
 		audio_taps = 101*audio_upsamp
@@ -83,6 +84,9 @@ if __name__ == "__main__":
 	rf_Fc = 100000;
 	rf_taps = 151;
 	audio_Fc = 16000;
+	
+	#Stereo
+	stereo_taps = 151;
 
 	# read the raw IQ data from the recorded file
 	# IQ data is assumed to be in 8-bits unsigned (and interleaved)
@@ -108,11 +112,12 @@ if __name__ == "__main__":
 		# with your own code for impulse response generation
 		if (mode == 0 or mode == 1):
 			audio_coeff = impResponse(audio_taps,if_fs, audio_Fc)
-			carrier_coeff = bandPass(audio_taps,if_fs,18.5e3,19.5e3)
-			stereo_coeff = bandPass(audio_taps,if_fs,22e3,54e3)
-			mixer_coeff = impResponse(audio_taps,if_fs, audio_Fc)
+			carrier_coeff = bandPass(stereo_taps,if_fs,18.5e3,19.5e3)
+			stereo_coeff = bandPass(stereo_taps,if_fs,22e3,54e3)
 		elif (mode == 2 or mode == 3):
 			audio_coeff = impResponse(audio_taps,if_fs*audio_upsamp, audio_Fc)
+			carrier_coeff = bandPass(stereo_taps,if_fs,18.5e3,19.5e3)
+			stereo_coeff = bandPass(stereo_taps,if_fs,22e3,54e3)
 
 	# set up the subfigures for plotting
 	subfig_height = np.array([0.8, 2, 1.6]) # relative heights of the subfigures
@@ -139,10 +144,11 @@ if __name__ == "__main__":
 	state_phase = 0
 	# add state as needed for the mono channel filter
 	state_mono = np.zeros(audio_taps-1)
-	state_stereo = np.zeros(audio_taps-1)
-	state_carrier = np.zeros(audio_taps-1)
+	state_stereo = np.zeros(stereo_taps-1)
+	state_carrier = np.zeros(stereo_taps-1)
 	state_stereofilt = np.zeros(audio_taps-1)
 	state_IQ = np.zeros(2)
+	state_allpass = np.zeros(int((stereo_taps-1)/2))
 	
 	state_Pll=[0.0,0.0,1.0,0.0,1.0,0]
 
@@ -219,16 +225,22 @@ if __name__ == "__main__":
 			audio_filt, state_mono = signal.lfilter(audio_coeff, 1.0, fm_demod,zi=state_mono)
 
 		else:
+            
+            #all pass filter
+			audio_allpass, state_allpass = allPass(fm_demod,state_allpass)
+			
+			#filter stereo
+			stereo_filt, state_stereo = convolveBlockFastFIR(fm_demod, stereo_coeff, state_stereo, 1)
+			carrier_filt, state_carrier = convolveBlockFastFIR(fm_demod, carrier_coeff, state_carrier, 1)
 			# to be updated by you for the takehome exercise
 			# with your own code for BLOCK convolution
 			#audio_filt, state_mono = lpBlockFilter(audio_coeff, fm_demod, state_mono, printData)
 			if (mode == 0 or mode == 1):
-				audio_filt, state_mono = convolveBlockFastFIR(fm_demod, audio_coeff, state_mono, audio_decim)
-				#filter stereo
-				stereo_filt, state_stereo = convolveBlockFastFIR(fm_demod, stereo_coeff, state_stereo, 1)
-				carrier_filt, state_carrier = convolveBlockFastFIR(fm_demod, carrier_coeff, state_carrier, 1)
+				audio_filt, state_mono = convolveBlockFastFIR(audio_allpass, audio_coeff, state_mono, audio_decim)
 			elif (mode == 2 or mode == 3):
-				audio_filt, state_mono = convolveBlockResampleFIR(fm_demod, audio_coeff, state_mono, audio_decim, audio_upsamp)
+				
+				audio_filt, state_mono = convolveBlockResampleFIR(audio_allpass, audio_coeff, state_mono, audio_decim, audio_upsamp)
+				
 		if(block_count == test_block):
 			print("Filtered Mono Audio", audio_filt, end='\n')
 			print("Audio_filt data size =" + str(len(audio_filt)))
@@ -252,7 +264,8 @@ if __name__ == "__main__":
 		
 		if (mode == 0 or mode == 1):
 			stereo_final, state_stereofilt = convolveBlockFastFIR(mixer, audio_coeff, state_stereofilt, audio_decim)
-		
+		elif (mode == 2 or mode == 3):
+			stereo_final, state_stereofilt = convolveBlockResampleFIR(mixer, audio_coeff, state_stereofilt, audio_decim, audio_upsamp)
 		#audio_dataL=stereo_final+audio_filt
 		#print("m=",audio_filt[500])
 		#print("s=",stereo_final[500])
@@ -264,7 +277,7 @@ if __name__ == "__main__":
 		audio_dataL = stereo_final+audio_filt
 		audio_dataR = stereo_final-audio_filt
 		#
-		audio_data = np.concatenate((audio_data, audio_dataR))
+		audio_data = np.concatenate((audio_data, audio_dataL))
 
 		# to save runtime select the range of blocks to log data
 		# this includes both saving binary files as well plotting PSD
@@ -298,9 +311,10 @@ if __name__ == "__main__":
 			# save figure to file
 			fmPlotPSD(ax2, mixer, (rf_Fs/rf_decim)/1e3, subfig_height[1], 'Stereo Data')
 			fmPlotPSD(ax2, stereo_final,(rf_Fs/rf_decim)/1e3, subfig_height[1], 'Stereo Data')
+			fmPlotPSD(ax2, PLL, (rf_Fs/rf_decim)/1e3, subfig_height[1], 'Stereo Data')
 			#plt.plot(stereo_final)
 			#plt.plot(audio_filt)
-			#plt.plot(audio_dataR)
+			#plt.plot(PLL)
 			
 			fig.savefig("../data/stereo_testing" + str(block_count) + ".png")
 		
@@ -311,7 +325,7 @@ if __name__ == "__main__":
 	print('Finished processing all the blocks from the recorded I/Q samples')
 
 	# write audio data to file
-	out_fname = "../data/fmRight.wav"
+	out_fname = "../data/fmLeftMode2.wav"
 	wavfile.write(out_fname, int(audio_Fs), np.int16((audio_data/2)*32767))
 	print("Written audio samples to \"" + out_fname + "\" in signed 16-bit format")
 

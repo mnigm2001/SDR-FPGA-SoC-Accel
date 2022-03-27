@@ -10,6 +10,12 @@
 import numpy as np
 import math, cmath
 
+def allPass(input_block, state_block):
+    output_block= np.concatenate((state_block,input_block[:-len(state_block)]))
+    state_block=input_block[-len(state_block):]
+    
+    return output_block,state_block
+
 def fmPll(pllIn, freq, Fs,state,ncoScale = 2.0, phaseAdjust = 0.0, normBandwidth = 0.01,):
 
 	# scale factors for proportional/integrator terms
