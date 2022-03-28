@@ -330,12 +330,11 @@ if __name__ == "__main__":
 	#concatenate both left and right channels
 	audio_data = np.zeros(len(audio_data_left)+len(audio_data_right))
 	print("audio_data size = ", len(audio_data), end='\n')
-	k = 0
+	
 	for i in range(0,len(audio_data_left)-1):
-		audio_data[k] = audio_data_left[i]
-		k += 1
-		audio_data[k] = audio_data_right[i]
-		k += 1
+		audio_data[2*i] = audio_data_left[i]
+		audio_data[2*i+1] = audio_data_right[i]
+
 
 	print(" k =",k)
 	# write audio data to file
