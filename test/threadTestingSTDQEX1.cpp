@@ -15,10 +15,11 @@ int generated_elems = 0; // global variable (only for illustrative purposes)
 // the size of the queue
 #define QUEUE_ELEMS 3
 
+/*
 struct TSYNC {
   std::mutex *mutex;
   std::condition_variable *cvar;
-};
+};*/
 
 
 // some generaton function (for illustration )
@@ -64,11 +65,9 @@ void my_produce(std::queue<int> &my_queue, std::mutex& my_mutex, \
 }
 
 //void my_consume(std::queue<int> &my_queue, std::mutex& my_mutex, std::condition_variable& my_cvar)
-void my_consume(std::queue<int> &my_queue, struct TSYNC &TSYNC_CONS)
+void my_consume(std::queue<int> &my_queue)
 {
-
-  std::mutex my_mutex = TSYNC_CONS.mutex;
-  std::condition_variable my_cvar = TSYNC_CONS.cvar;
+  
   //threads ofter operate in infinite loops and
   // they break when a custom end cond occurs
   while(1)
@@ -100,15 +99,19 @@ int main() {
   // initialize the random generator (illustrative)
   srand(RANDOM_SEED);
 
+  std::cout << "Hardware support for " << std::thread:hardware_concurrency() << "parallel threads" << std::endl;
+
+
   // context used for thread synch through queue
   std::queue<int> my_queue;
   std::mutex my_mutex;
   std::condition_variable my_cvar;
 
+  /*
   struct TSYNC T1_SYNC = {
     &my_mutex,
     &my_cvar
-  };
+  };*/
 
   // producer thread
   std::thread tp = std::thread(my_produce, std::ref(my_queue), \
@@ -120,8 +123,7 @@ int main() {
     std::ref(T1_SYNC));*/
 
   // consumer thread
-  std::thread tc = std::thread(my_consume, std::ref(my_queue), \
-    std::ref(T1_SYNC));
+  std::thread tc = std::thread(my_consume, std::ref(my_queue));
 
 
   /*

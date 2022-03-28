@@ -10,7 +10,8 @@ Ontario, Canada
 #include "filter.h"
 #include "iofunc.h"
 
-void allPass(const std::vector<float> &input_block,std::vector<float> &state_block,std::vector<float> &output_block){
+void allPass(const std::vector<float> &input_block,std::vector<float> &state_block,std::vector<float> &output_block)
+{
 	std::vector<float> tmp;
 	output_block.clear();
 	tmp.clear();
@@ -26,7 +27,9 @@ void allPass(const std::vector<float> &input_block,std::vector<float> &state_blo
 	output_block=tmp;
 }
 
-void fmPLL(const std::vector<float> &PLLIn,std::vector<float> &ncoOut,std::vector<float> &state ,float freq, float Fs, float ncoScale, float phaseAdjust, float normBandwidth){
+void fmPLL(const std::vector<float> &PLLIn,std::vector<float> &ncoOut,std::vector<float> &state ,float freq, \
+	float Fs, float ncoScale, float phaseAdjust, float normBandwidth)
+{
 	float Cp=2.666;
 	float Ci=3.555;
 
@@ -74,7 +77,8 @@ void fmPLL(const std::vector<float> &PLLIn,std::vector<float> &ncoOut,std::vecto
 	state[5]=trigOffset;
 }
 
-void bandPass(float Fs, float Fb, float Fe, unsigned short int N_taps, std::vector<float> &coeff){
+void bandPass(float Fs, float Fb, float Fe, unsigned short int N_taps, std::vector<float> &coeff)
+{
 	coeff.clear(); coeff.resize(N_taps, 0.0);
 	float Normcenter = ((Fe+Fb)/2)/(Fs/2);
 	float Normpass = (Fe-Fb)/(Fs/2);

@@ -110,7 +110,7 @@ int main(int argc, char* argv[])
 	//Parameters for debugging
 	bool printData = true;
 	unsigned int test_block = 2;
-
+	auto start_time = std::chrono::high_resolution_clock::now();
 	// if the number of samples in the last block is less than the block size
 	// it is fine to ignore the last few samples from the raw IQ file
 	for (unsigned int block_id=0; ; block_id++){
@@ -120,10 +120,13 @@ int main(int argc, char* argv[])
 				std::cerr << "End of input stream reached" << std::endl;
 				//std::cerr << "audio_data size = " << audio_data.size() << std::endl;
 				//std::cerr << "block_size = " << block_size << std::endl;
+				auto stop_time = std::chrono::high_resolution_clock::now();
+				std::chrono::duration<double, std::milli> DFT_run_time = stop_time-start_time;
+				std::cout << "Program ran for " << DFT_run_time.count() << " milliseconds" << "\n";
 				exit(1);
 			}
-		 if( block_id < 300){ std::cerr << "\n___________________Read block " << block_id << "_________________" << std::endl; }
-		 printFirstLastN(iq_data, 5, 5, "iq_data");
+		 if( block_id < 300){ std::cout << "\n___________________Read block " << block_id << "_________________" << std::endl; }
+		 //printFirstLastN(iq_data, 5, 5, "iq_data");
 
 		//debugging stuff, temporary
 		if ( block_id < test_block  ) { printData = true; }
@@ -138,14 +141,14 @@ int main(int argc, char* argv[])
 												std::back_inserter(Q_in_block),
 												[&flag](int) { return flag = !flag; });
 		//if( printData ) { std::cerr << "I_in_block size = " << I_in_block.size() << std::endl; }
-		printFirstLastN(I_in_block, 5, 5, "I_in_block");
+		//printFirstLastN(I_in_block, 5, 5, "I_in_block");
 
 		// Front-end I data filtering and downsampling
 		std::vector<float> I_filt;
 		std::vector<float> I_decim;
 		convolveBlockFastFIR(I_filt, I_in_block, rf_coeff, I_state, rf_decim, false);
 		//if( printData ) { std::cerr << "I_filt size = " << I_filt.size() << std::endl; }
-		printFirstLastN(I_filt, 5, 5, "I_filt");
+		//printFirstLastN(I_filt, 5, 5, "I_filt");
 
 		// Front-end Q data filtering and downsampling
 		std::vector<float> Q_filt;
@@ -165,13 +168,14 @@ int main(int argc, char* argv[])
 		std::vector<float> audio_allpass;
 		allPass(fm_demod, state_allpass, audio_allpass);
 
+		/*
 		std::cerr << "mixer" << audio_allpass.size() << std::endl;
 		std::cerr << "left audio "<< audio_allpass[0] << std::endl;
 		std::cerr << "left audio"<< audio_allpass[1] << std::endl;
 		std::cerr << "left audio"<< audio_allpass[2] << std::endl;
 		std::cerr << "left audio "<< audio_allpass[1021] << std::endl;
 		std::cerr << "left audio "<< audio_allpass[511] << std::endl;
-		std::cerr << "left audio "<< audio_allpass[5119] << std::endl;
+		std::cerr << "left audio "<< audio_allpass[5119] << std::endl;*/
 
 		//filter stereo_taps
 		std::vector<float> stereo_filt;
@@ -187,7 +191,7 @@ int main(int argc, char* argv[])
 		if((mode == 0) || (mode == 1)) { convolveBlockFastFIR(audio_filt, fm_demod, audio_coeff, state_mono, audio_decim, printData); }
 		else if ((mode == 2) || (mode == 3)) { convolveBlockResampleFIR(audio_filt, fm_demod, audio_coeff, state_mono, audio_decim, audio_upsamp, printData); }
 		*/
-		printFirstLastN(audio_filt, 5, 5, "audio_filt");
+		//printFirstLastN(audio_filt, 5, 5, "audio_filt");
 
 		//PLL
 		std::vector<float> PLL;
@@ -214,7 +218,10 @@ int main(int argc, char* argv[])
 			audiodata_L[s]=stereo_final[s]+audio_filt[s];
 			audiodata_R[s]=audio_filt[s]-stereo_final[s];
 		}
+		printFirstLastN(audiodata_L, 5, 5, "audio_data_L");
+		printFirstLastN(audiodata_R, 5, 5, "audio_data_R");
 
+		/*
 		//Convert audio data to 16-bits and write to standard output
 		std::vector<short int> wav_data(audiodata_L.size()*2);
 		for ( unsigned int k=0; k<audiodata_L.size(); k++){
@@ -224,7 +231,7 @@ int main(int argc, char* argv[])
 			if (std::isnan(audiodata_R[k])) wav_data[k*2+1] = 0;
 			else wav_data[k*2+1] = static_cast<short int> (audiodata_R[k] * 16384);
 		}
-		fwrite(&wav_data[0], sizeof(short int), wav_data.size(), stdout);
+		fwrite(&wav_data[0], sizeof(short int), wav_data.size(), stdout);*/
 	}
 
 	// PROGRAM DOESN'T REACH HERE
