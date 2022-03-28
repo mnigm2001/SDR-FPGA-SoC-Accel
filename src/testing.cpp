@@ -47,46 +47,52 @@ static std::vector<int> generate_data(size_t size, int min, int max)
     return data;
 }
 
-int main() {
 
-		// Resampling Testing
-		int audio_upsamp = 147;
-		int audio_decim = 800;
-		int audio_taps = audio_upsamp * 101;
 
-		/*
-		//SLIDES TEST
-		int audio_upsamp = 3;
-		int audio_decim = 4;
-		int num_taps = 17;
-		int audio_taps = audio_upsamp * num_taps;
+int main()
+{
 
-		std::vector<int> x_gen = generate_data(36, -100, 100);
-		printRealVector(x_gen);
-		std::vector<float> x(x_gen.begin(), x_gen.end());
-		std::vector<float> h;
-		impulseResponseLPF(240000, 16000, audio_taps, h);*/
+	// Resampling Testing
+	int audio_upsamp = 147;
+	int audio_decim = 800;
+	int audio_taps = audio_upsamp * 101;
 
-		//MODE2 TEST
-		std::vector<float> h;
-		impulseResponseLPF(240000, 16000, audio_taps, h);
-		std::vector<float> y;
-		std::vector<float> state;
-		state.resize(h.size()-1, 0.0);
+	/*
+	//SLIDES TEST
+	int audio_upsamp = 3;
+	int audio_decim = 4;
+	int num_taps = 17;
+	int audio_taps = audio_upsamp * num_taps;
 
-		//FIRST BLOCK
-		std::vector<int> x_gen = generate_data(5600, -100, 100);
-		printFirstLast(x_gen, 3, 100, "x");
-		std::vector<float> x(x_gen.begin(), x_gen.end());
-		convolveBlockUpWithDownFIR(y, x, h, state, audio_decim, audio_upsamp);
-		//printRealVectorFloat(state);
+	std::vector<int> x_gen = generate_data(36, -100, 100);
+	printRealVector(x_gen);
+	std::vector<float> x(x_gen.begin(), x_gen.end());
+	std::vector<float> h;
+	impulseResponseLPF(240000, 16000, audio_taps, h);*/
 
-		//SECOND BLOCK
-		x_gen = generate_data(5600, -500, 500);
-		printFirstLast(x_gen, 3, 100, "x");
-		std::vector<float> x2(x_gen.begin(), x_gen.end());
-		convolveBlockUpWithDownFIR(y, x2, h, state, audio_decim, audio_upsamp);
-		cout << " h size = " << h.size() << ", state size = " << state.size() << endl;
+	/*
+	//MODE2 TEST
+	std::vector<float> h;
+	impulseResponseLPF(240000, 16000, audio_taps, h);
+	std::vector<float> y;
+	std::vector<float> state;
+	state.resize(h.size()-1, 0.0);
+
+	//FIRST BLOCK
+	std::vector<int> x_gen = generate_data(5600, -100, 100);
+	printFirstLast(x_gen, 3, 100, "x");
+	std::vector<float> x(x_gen.begin(), x_gen.end());
+	convolveBlockUpWithDownFIR(y, x, h, state, audio_decim, audio_upsamp);
+	//printRealVectorFloat(state);
+
+	//SECOND BLOCK
+	x_gen = generate_data(5600, -500, 500);
+	printFirstLast(x_gen, 3, 100, "x");
+	std::vector<float> x2(x_gen.begin(), x_gen.end());
+	convolveBlockUpWithDownFIR(y, x2, h, state, audio_decim, audio_upsamp);
+	cout << " h size = " << h.size() << ", state size = " << state.size() << endl;*/
+
+
 
 
 }
