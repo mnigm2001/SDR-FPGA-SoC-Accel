@@ -14,6 +14,7 @@ Ontario, Canada
 #include "iofunc.h"
 #include "logfunc.h"
 
+
 struct PARAMS{
 	int mode;
 	int rf_Fs;
@@ -43,7 +44,7 @@ void RF_FrontEnd(std::queue<std::vector<float>> &my_queue, std::mutex& my_mutex,
 	int mode = audio_params.mode;
 	std::cerr << "mode = " << mode << std::endl;
 	int rf_Fc = 100000;
-	int rf_taps = 151;
+	int rf_taps = 101;
 
   // coefficients for the front-end low-pass filter
 	std::vector<float> rf_coeff;
@@ -124,7 +125,7 @@ void RF_FrontEnd(std::queue<std::vector<float>> &my_queue, std::mutex& my_mutex,
 
   }
 }
-
+/*
 void RF_STEREO(std::queue<std::vector<float>> &my_queue, std::mutex& my_mutex, \
   std::condition_variable& my_cvar, struct PARAMS &audio_params, struct STATES &my_states)
 {
@@ -229,9 +230,9 @@ void RF_STEREO(std::queue<std::vector<float>> &my_queue, std::mutex& my_mutex, \
     }
   }
 }
-
+*/
 void RF_MONO(std::queue<std::vector<float>> &my_queue, std::mutex& my_mutex, \
-  std::condition_variable& my_cvar, struct PARAMS &audio_params, std::vector<float> &state_mono)
+  std::condition_variable& my_cvar, struct PARAMS &audio_params, struct STATES &my_states)
 {
 	auto cpu_id = sched_getcpu();
 	std::cerr << " Starting MONO thread " << std::this_thread::get_id() << " processor " << cpu_id << std::endl;
@@ -261,9 +262,10 @@ void RF_MONO(std::queue<std::vector<float>> &my_queue, std::mutex& my_mutex, \
     //Extracting Mono Audio
 		// extract the mono audio data through filtering
 		std::vector<float> audio_filt;
-		if((mode == 0) || (mode == 1)) { convolveBlockFastFIR(audio_filt, fm_demod, audio_coeff, state_mono, audio_params.audio_decim, false); }
-		else if ((mode == 2) || (mode == 3)) { convolveBlockResampleFIR(audio_filt, fm_demod, audio_coeff, state_mono, \
-			audio_params.audio_decim, audio_params.audio_upsamp, false); }
+		if((mode == 0) || (mode == 1)) { convolveBlockFastFIR(audio_filt, fm_demod, audio_coeff, my_states.state_mono, \
+			audio_params.audio_decim, false); }
+		else if ((mode == 2) || (mode == 3)) { convolveBlockResampleFIR(audio_filt, fm_demod, audio_coeff, \
+			my_states.state_mono, audio_params.audio_decim, audio_params.audio_upsamp, false); }
 		//printFirstLastN(audio_filt, 5, 5, "audio_filt");
 
 		//Convert audio data to 16-bits and write to standard output
@@ -289,22 +291,23 @@ void RF_MONO(std::queue<std::vector<float>> &my_queue, std::mutex& my_mutex, \
 //////////////////////////////////////////////// MAIN ///////////////////////////////////////////////
 int main(int argc, char* argv[])
 {
-  /*int mode = 0;
-	int audio_type = 1;
+	/*
+	int mode = 0;
+	int audio_channels = 1;
 	//Set operating mode based on cmd line arguments
 	if(argc < 3){
-		std::cerr << "Operating in default mode 0: MONO" << std::endl;
+		std::cerr << "Operating in default mode 0: 1 Channel" << std::endl;
 	}else if (argc == 3){
 		mode = atoi(argv[1]);
 		if(mode > 3){
 			std::cerr << "Wrong mode " << mode << std::endl;
 			exit(1);}
 		else { std::cerr << "Operating in mode:" << mode << std::endl; }
-		audio_type = atoi(argv[2]);
-		if(audio_type > 2){
+		audio_channels = atoi(argv[2]);
+		if(audio_channels > 2){
 			std::cerr << "Wrong mode " << mode << std::endl; exit(1);
 		}
-		else { std::cerr << " Audio Output set to " << audio_type << std::endl; }
+		else { std::cerr << " Number of channels set to: " << audio_channels << std::endl; }
 	}else {
 		std::cerr << "Usage: " << argv[0] << std::endl;
 		std::cerr << "or " << std::endl;
@@ -312,6 +315,7 @@ int main(int argc, char* argv[])
 		std::cerr << "\t\t <mode> is a value from 0 to 3" << std::endl;
 		exit(1);
 	}*/
+
 	int mode = 0;
 	//Set operating mode based on cmd line arguments
 	if(argc < 2){
@@ -338,7 +342,7 @@ int main(int argc, char* argv[])
 	else if (mode == 3){ rf_Fs = 960000; if_fs = 320000; audio_Fs = 44100.0; rf_decim = 3; audio_decim = 3200; audio_upsamp = 441; audio_taps = 101*audio_upsamp;}
 	else { rf_Fs = 2400000; if_fs = 240000; audio_Fs = 48000.0; rf_decim = 10; audio_decim = 5; audio_upsamp = 0; audio_taps = 101;}
 
-	int stereo_taps = 151;
+	int stereo_taps = 101;
 
 	// Structure to be passed to threads
 	struct PARAMS my_params;
@@ -388,12 +392,11 @@ int main(int argc, char* argv[])
   std::thread t_FRE = std::thread(RF_FrontEnd, std::ref(my_queue), std::ref(my_mutex), std::ref(my_cvar), \
 		std::ref(my_params));
 
-  // consumer thread1 -- Mono and Stereo
-  std::thread t_consPrint = std::thread(RF_STEREO, std::ref(my_queue), std::ref(my_mutex), std::ref(my_cvar), \
+	std::thread t_audio = std::thread(RF_MONO, std::ref(my_queue), std::ref(my_mutex), std::ref(my_cvar), \
 		std::ref(my_params), std::ref(my_states));
 
   t_FRE.join();
-  t_consPrint.join();
+  t_audio.join();
 
   return 0;
 
@@ -402,9 +405,9 @@ int main(int argc, char* argv[])
 
 
 
-
+/*
 ///////////////////////////////////////////// NO THREADING ////////////////////////////////////////
-/*int main(int argc, char* argv[])
+int main(int argc, char* argv[])
 {
 
 	int mode = 0;
@@ -512,10 +515,10 @@ int main(int argc, char* argv[])
 				//std::cerr << "block_size = " << block_size << std::endl;
 				auto stop_time = std::chrono::high_resolution_clock::now();
 				std::chrono::duration<double, std::milli> DFT_run_time = stop_time-start_time;
-				std::cout << "Program ran for " << DFT_run_time.count() << " milliseconds" << "\n";
+				std::cerr << "Program ran for " << DFT_run_time.count() << " milliseconds" << "\n";
 				exit(1);
 			}
-		 if( block_id < 300){ std::cout << "\n___________________Read block " << block_id << "_________________" << std::endl; }
+		 if( block_id < 300){ std::cerr << "\n___________________Read block " << block_id << "_________________" << std::endl; }
 		 //printFirstLastN(iq_data, 5, 5, "iq_data");
 
 		//debugging stuff, temporary
@@ -549,24 +552,15 @@ int main(int argc, char* argv[])
 		std::vector<float> fm_demod;
 		fmDemod(fm_demod, I_filt, Q_filt, prev_i, prev_q);
 		//if( printData ) { std::cerr << "fmDemod size = " << fm_demod.size() << std::endl; }
-		printFirstLastN(fm_demod, 5, 5, "fm_demod");
+		//printFirstLastN(fm_demod, 5, 5, "fm_demod");
 
 		//Extracting Mono Audio
 		// extract the mono audio data through filtering
 
 		//apply all pass filter
 		std::vector<float> audio_allpass;
-		allPass(fm_demod, state_allpass, audio_allpass);*/
+		allPass(fm_demod, state_allpass, audio_allpass);
 
-		/*
-		std::cerr << "mixer" << audio_allpass.size() << std::endl;
-		std::cerr << "left audio "<< audio_allpass[0] << std::endl;
-		std::cerr << "left audio"<< audio_allpass[1] << std::endl;
-		std::cerr << "left audio"<< audio_allpass[2] << std::endl;
-		std::cerr << "left audio "<< audio_allpass[1021] << std::endl;
-		std::cerr << "left audio "<< audio_allpass[511] << std::endl;
-		std::cerr << "left audio "<< audio_allpass[5119] << std::endl;*/
-		 /*XX
 		//filter stereo_taps
 		std::vector<float> stereo_filt;
 		std::vector<float> carrier_filt;
@@ -583,7 +577,8 @@ int main(int argc, char* argv[])
 		else if ((mode == 2) || (mode == 3)) { convolveBlockResampleFIR(audio_filt, fm_demod, audio_coeff, state_mono, audio_decim, audio_upsamp, printData); }
 		*/
 		//printFirstLastN(audio_filt, 5, 5, "audio_filt");
-		/*XX
+
+		/*
 		//PLL
 		std::vector<float> PLL;
 		fmPLL(carrier_filt, PLL, state_PLL, 19e3, if_fs, 2.0, 0.0, 0.01);
@@ -609,10 +604,10 @@ int main(int argc, char* argv[])
 			audiodata_L[s]=stereo_final[s]+audio_filt[s];
 			audiodata_R[s]=audio_filt[s]-stereo_final[s];
 		}
-		printFirstLastN(audiodata_L, 5, 5, "audio_data_L");
-		printFirstLastN(audiodata_R, 5, 5, "audio_data_R");*/
+		//printFirstLastN(audiodata_L, 5, 5, "audio_data_L");
+		//printFirstLastN(audiodata_R, 5, 5, "audio_data_R");
 
-		/*
+
 		//Convert audio data to 16-bits and write to standard output
 		std::vector<short int> wav_data(audiodata_L.size()*2);
 		for ( unsigned int k=0; k<audiodata_L.size(); k++){
@@ -622,8 +617,8 @@ int main(int argc, char* argv[])
 			if (std::isnan(audiodata_R[k])) wav_data[k*2+1] = 0;
 			else wav_data[k*2+1] = static_cast<short int> (audiodata_R[k] * 16384);
 		}
-		fwrite(&wav_data[0], sizeof(short int), wav_data.size(), stdout);*/
-	/*XX
+		fwrite(&wav_data[0], sizeof(short int), wav_data.size(), stdout);
+
 	}
 
 	// PROGRAM DOESN'T REACH HERE
@@ -632,7 +627,6 @@ int main(int argc, char* argv[])
 	return 0;
 }
 */
-
 //Extracting Stereo Audio
 // Stereo Carrier Recovery
 //  Bandpass-filter 18.5kHz - 19.5kHz
@@ -649,3 +643,19 @@ int main(int argc, char* argv[])
 //	 Mode 2/3 resampling conv
 
 //  Stereo Combiner
+
+/*
+
+std::thread t_audio;
+if(audio_channels == 1){
+	// consumer thread1 -- MOno
+	t_audio = std::thread(RF_MONO, std::ref(my_queue), std::ref(my_mutex), std::ref(my_cvar), \
+		std::ref(my_params), std::ref(my_states));
+}
+else if(audio_channels == 2){
+	// consumer thread1 -- Stereo
+	t_audio = std::thread(RF_STEREO, std::ref(my_queue), std::ref(my_mutex), std::ref(my_cvar), \
+		std::ref(my_params), std::ref(my_states));
+}
+
+*/
