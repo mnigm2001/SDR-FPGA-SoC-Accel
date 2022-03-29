@@ -54,7 +54,7 @@ def allPass(input_block, state_block):
 
     return output_block,state_block
 
-def fmPll(pllIn, freq, Fs,state,ncoScale = 2.0, phaseAdjust = 0.0, normBandwidth = 0.01,):
+def fmPll(pllIn, freq, Fs, state, ncoScale = 2.0, phaseAdjust = 0.0, normBandwidth = 0.01,):
 
 	# scale factors for proportional/integrator terms
 	# these scale factors were derived assuming the following:
@@ -146,21 +146,20 @@ def impResponse(N_taps,Fs, Fc):
 	return coeff
 
 def convolveBlockResampleFIR(x, h, state, audio_decim, audio_upsamp):
-	output_filt = np.zeros((int)(len(x)*audio_upsamp/audio_decim))
+	output_filt = np.zeros(int(len(x)*audio_upsamp/audio_decim))
 
 	for m in range(0, len(x)*audio_upsamp, audio_decim):
 		phase = m%audio_upsamp
 		for n in range(phase, len(h), audio_upsamp):
 			if (m-n >= 0):
-				output_filt[(int)(m/audio_decim)] += h[n] * x[(int)((m-n)/audio_upsamp)]
+				output_filt[int(m/audio_decim)] += h[n] * x[int((m-n)/audio_upsamp)]
 			else:
-				output_filt[(int)(m/audio_decim)] += h[n] * state[m-n+len(state)]
-
-		output_filt[(int)(m/audio_decim)] = output_filt[(int)(m/audio_decim)] * audio_upsamp
+				output_filt[int(m/audio_decim)] += h[n] * state[m-n+len(state)]
+		output_filt[int(m/audio_decim)] = output_filt[int(m/audio_decim)] * audio_upsamp
 
 	k = audio_upsamp-1
 	for i in range(audio_upsamp*len(x)-len(state), audio_upsamp*len(x)-audio_upsamp, audio_upsamp):
-		state[k] = x[(int)((i/audio_upsamp)) + 1]
+		state[k] = x[int((i/audio_upsamp)) + 1]
 		k += audio_upsamp
 
 	return output_filt, state

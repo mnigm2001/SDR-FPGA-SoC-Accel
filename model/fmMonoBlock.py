@@ -1,4 +1,4 @@
-#
+	#
 # Comp Eng 3DY4 (Computer Systems Integration Project)
 #
 # Copyright by Nicola Nicolici
@@ -15,7 +15,7 @@ import math
 import sys
 
 # use fmDemodArctan and fmPlotPSD
-from fmSupportLib import fmDemodArctan, fmPlotPSD, compEffDemod, lpBlockFilter, convolveBlockResampleFIR, convolveBlockFastFIR, fmPll,bandPass, allPass
+from fmSupportLib import fmDemodArctan, fmPlotPSD, compEffDemod, lpBlockFilter, convolveBlockResampleFIR, convolveBlockFastFIR, fmPll,bandPass, allPass, impulseResponseRootRaisedCosine
 # for take-home add your functions
 from fmMonoBasic import impResponse
 
@@ -40,6 +40,12 @@ if __name__ == "__main__":
 
 	rf_Fs, if_fs, rf_decim, audio_decim, audio_upsamp, audio_taps = 0,0,0,0,0,0
 	audio_Fs = 0.0
+	rds_upsamp = 0
+	rds_decim = 0
+	rds_taps = 0
+	rds_SPS = 0
+	rds_RRC_taps = 0
+	rds_middleLPF_taps = 0
 	#Mode assignment
 	mode = 0
 
@@ -62,22 +68,43 @@ if __name__ == "__main__":
 
 	if (mode == 0):
 		rf_Fs,if_fs,audio_Fs,rf_decim,audio_decim,audio_upsamp,audio_taps = 2400000,240000,48000.0,10,5,0,101
+		rds_middleLPF_taps = 101
+		rds_upsamp = 247
+		rds_decim = 960
+		rds_taps = 101*rds_upsamp
+		rds_SPS = 26
+		rds_RRC_taps = 101
 	elif (mode == 1):
 		rf_Fs,if_fs,audio_Fs,rf_decim,audio_decim,audio_upsamp,audio_taps = 1440000,288000,48000.0,5,6,0,101
 	elif (mode == 2):
 		rf_Fs,if_fs,audio_Fs,rf_decim,audio_decim,audio_upsamp = 2400000,240000,44100.0,10,800,147
 		audio_taps=101*audio_upsamp
+		rds_middleLPF_taps = 101
+		rds_upsamp = 817
+		rds_decim = 1920
+		rds_taps = 101*rds_upsamp
+		rds_SPS = 43
+		rds_RRC_taps = 101
 	elif (mode == 3):
 		rf_Fs,if_fs,audio_Fs,rf_decim,audio_decim,audio_upsamp= 960000,320000,44100.0,3,3200,441
 		audio_taps = 101*audio_upsamp
 
-	print ("rf_fs = " + str(rf_Fs))
-	print ("if_fs = " + str(if_fs))
-	print ("audio_fs = " + str(audio_Fs))
-	print ("rf_decim = " + str(rf_decim))
-	print ("audio decim = " + str(audio_decim))
-	print ("audio_upsamp = " + str(audio_upsamp))
-	print ("audio taps = " + str(audio_taps))
+	print("________________INPUT PARAMS_______________")
+	# print ("rf_fs = " + str(rf_Fs))
+	# print ("if_fs = " + str(if_fs))
+	# print ("audio_fs = " + str(audio_Fs))
+	# print ("rf_decim = " + str(rf_decim))
+	# print ("audio decim = " + str(audio_decim))
+	# print ("audio_upsamp = " + str(audio_upsamp))
+	# print ("audio taps = " + str(audio_taps))
+	print("rds_middleLPF_taps = " + str(rds_middleLPF_taps))
+	print("rds_upsamp = " + str(rds_upsamp))
+	print("rds_decim = " + str(rds_decim))
+	print("rds_taps = " + str(rds_taps))
+	print("rds_SPS = " + str(rds_SPS))
+	print("rds_RRC_taps = " + str(rds_RRC_taps))
+	print("__________________________________________\n")
+
 
 	#Assigning constant global variables
 	rf_Fc = 100000;
@@ -87,11 +114,9 @@ if __name__ == "__main__":
 	#Stereo
 	stereo_taps = 151;
 
-	#RDS
-	rds_taps = 151
 	# read the raw IQ data from the recorded file
 	# IQ data is assumed to be in 8-bits unsigned (and interleaved)
-	in_fname = "../data/lab3_iq_samples/stereo_l0_r9.raw"
+	in_fname = "../data/lab3_iq_samples/samples1.raw"
 	raw_data = np.fromfile(in_fname, dtype='uint8')
 	print("Read raw RF data from \"" + in_fname + "\" in unsigned 8-bit format")
 	# IQ data is normalized between -1 and +1 in 32-bit float format
@@ -101,25 +126,24 @@ if __name__ == "__main__":
 	# coefficients for the front-end low-pass filter
 	rf_coeff = signal.firwin(rf_taps, rf_Fc/(rf_Fs/2), window=('hann'))
 
-	# coefficients for the filter to extract mono audio
+	# coefficients for the filters
 	if il_vs_th == 0:
-		# to be updated by you during the in-lab session based on firwin
-		# same principle  as for rf_coeff (but different arguments, of course)
 		audio_coeff = signal.firwin(audio_taps, audio_Fc/(240e3/2), window=('hann'))
-
-
 	else:
-		# to be updated by you for the takehome exercise
-		carrier_coeff = bandPass(stereo_taps,if_fs,18.5e3,19.5e3)
-		stereo_coeff = bandPass(stereo_taps,if_fs,22e3,54e3)
-		rds_channel_coeff = bandPass(rds_taps,if_fs,54e3,60e3)
-		rds_carrier_coeff = bandPass(rds_taps,if_fs,113.5e3,114.5e3)
-		# with your own code for impulse response generation
+		# Stereo coefficients
+		carrier_coeff = bandPass(stereo_taps, if_fs,18.5e3,19.5e3)
+		stereo_coeff = bandPass(stereo_taps, if_fs,22e3,54e3)
+		# RDS coefficients
+		rds_channel_coeff = bandPass(rds_taps, if_fs, 54e3, 60e3)
+		rds_carrier_coeff = bandPass(rds_taps, if_fs, 113.5e3, 114.5e3)
+		rds_middleLPF_coeff = impResponse(rds_middleLPF_taps, if_fs, 3e3)
+		rds_resampler_coeff = impResponse(rds_taps, if_fs*rds_upsamp, (rds_upsamp*if_fs)/rds_decim)	#XX Fc = U*Fs / 2*D or U*Fs/D
+		rds_RRC_coeff = impulseResponseRootRaisedCosine(2375*rds_SPS, rds_RRC_taps)	# XX Fs?
+		# Mono coefficients
 		if (mode == 0 or mode == 1):
-			audio_coeff = impResponse(audio_taps,if_fs, audio_Fc)
+			audio_coeff = impResponse(audio_taps, if_fs, audio_Fc)
 		elif (mode == 2 or mode == 3):
-			audio_coeff = impResponse(audio_taps,if_fs*audio_upsamp, audio_Fc)
-
+			audio_coeff = impResponse(audio_taps, if_fs*audio_upsamp, audio_Fc)
 
 
 	# set up the subfigures for plotting
@@ -139,183 +163,104 @@ if __name__ == "__main__":
 
 	print("Block size =",block_size)
 
-	block_count = 229
-
-	# states needed for continuity in block processing
-		#Front-end states
+	# States needed for continuity in block processing
+	#	Front-end states
 	state_i_lpf_100k = np.zeros(rf_taps-1)
 	state_q_lpf_100k = np.zeros(rf_taps-1)
 	state_phase = 0
 	state_IQ = np.zeros(2)
-	# add state as needed for the mono channel filter
-		#Mono path states
+	#	Mono path states
 	state_mono = np.zeros(audio_taps-1)
-		#Stereo Path states
+	#	Stereo Path states
 	state_stereo = np.zeros(stereo_taps-1)
 	state_carrier = np.zeros(stereo_taps-1)
 	state_stereofilt = np.zeros(audio_taps-1)
-
 	state_allpass = np.zeros(int((stereo_taps-1)/2))
-
-	state_Pll=[0.0,0.0,1.0,0.0,1.0,0]
-
-		#RDS states
-	state_pll_rds = [0.0,0.0,1.0,0.0,1.0,0]
+	state_Pll=[0.0, 0.0, 1.0, 0.0, 1.0, 0]
+	#	RDS states
+	state_rds_pll = [0.0, 0.0, 1.0, 0.0, 1.0, 0]
 	state_rds_channel = np.zeros(rds_taps-1)
 	state_rds_carrier = np.zeros(rds_taps-1)
-	state_allpass_rds = np.zeros(int((rds_taps-1)/2))
+	state_rds_allpass = np.zeros(int((rds_taps-1)/2))
+	state_rds_resampler = np.zeros(rds_taps-1)
+	state_rds_RRC = np.zeros(rds_RRC_taps-1)
+	state_rds_middleLPF = np.zeros(rds_middleLPF_taps-1)
 
 	# audio buffer that stores all the audio blocks
-		#Mono data arrays
+	#	Mono data array
 	mono_data = np.array([])
-		#stereo data arrays
+	#	stereo data arrays
 	stereo_data = np.array([])
 	audio_data_left = np.array([]) # used to concatenate filtered blocks (audio data)
 	audio_data_right = np.array([])
-		#rds_data arrays
-
+	#	rds_data arrays
 
 	printData = False
 	test_block = 10
+	block_count = 0
 
 	# if the number of samples in the last block is less than the block size
 	# it is fine to ignore the last few samples from the raw IQ file
 	while (block_count+1)*block_size < len(iq_data):
-		print('Processing block ' + str(block_count))
-		# if you wish to have shorter runtimes while troubleshooting
-		# you can control the above loop exit condition as you see fit
-		'''
-		if(block_count == test_block):
-			print('Processing block ' + str(block_count))
-			printData = False
-		else:
-			printData = False
-		'''
+		print('________________ Processing block ' + str(block_count) + "______________")
 
 		# filter to extract the FM channel (I samples are even, Q samples are odd)
-
 		i_filt, state_i_lpf_100k = signal.lfilter(rf_coeff, 1.0, \
 				iq_data[(block_count)*block_size:(block_count+1)*block_size:2],
 				zi=state_i_lpf_100k)
 		q_filt, state_q_lpf_100k = signal.lfilter(rf_coeff, 1.0, \
 				iq_data[(block_count)*block_size+1:(block_count+1)*block_size:2],
 				zi=state_q_lpf_100k)
-		'''
-		i_filt, state_i_lpf_100k = convolveBlockFastFIR(iq_data[(block_count)*block_size:(block_count+1)*block_size:2], rf_coeff, state_i_lpf_100k, rf_decim)
-		q_filt, state_q_lpf_100k = convolveBlockFastFIR(iq_data[(block_count)*block_size+1:(block_count+1)*block_size:2], rf_coeff, state_q_lpf_100k, rf_decim)
-		if(block_count == test_block):
-			print("Filtered and Downsampled FR-end ", i_filt, end='\n')
-		'''
-
 
 		# downsample the I/Q data from the FM channel
 		i_ds = i_filt[::rf_decim]
 		q_ds = q_filt[::rf_decim]
 
-		if(block_count == test_block):
-			print("Down Sampled FR-end", i_ds, end='\n')
-
 		# FM demodulator
 		if il_vs_th == 0:
-			# already given to you for the in-lab
-			# take particular notice of the "special" state-saving
 			fm_demod, state_phase = fmDemodArctan(i_ds, q_ds, state_phase)
-			#fm_demod, state_IQ = compEffDemod(i_ds, q_ds, state_IQ)
 		else:
-			# you will need to implement your own FM demodulation based on:
-			# https://www.embedded.com/dsp-tricks-frequency-demodulation-algorithms/
-			# see more comments on fmSupportLib.py - take particular notice that
-			# you MUST have also "custom" state-saving for your own FM demodulator
-			#dummy_fm, dummy_state = np.array([]), np.array([])
-
-			#fm_demod, state_IQ = compEffDemod(i_filt, q_filt, state_IQ)
 			fm_demod, state_IQ = compEffDemod(i_ds, q_ds, state_IQ)
-			#fm_demod, state_phase = fmDemodArctan(i_ds, q_ds, state_phase)
+		# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ Front-End FINISHED ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-		if(block_count == test_block):
-			print("fmDemod", fm_demod, end='\n')
+		print("fm_demod size = ", len(fm_demod))
+		print("fm_demod = ", fm_demod)
 
-		# extract the mono audio data through filtering
-		if il_vs_th == 0:
-			# to be updated by you during the in-lab session based on lfilter
-			# same principle as for i_filt or q_filt (but different arguments)
-			#The block segmentation is already done in previous steps, so no need to use block_size here
-			audio_filt, state_mono = signal.lfilter(audio_coeff, 1.0, fm_demod,zi=state_mono)
+		#RDS Channel Extraction
+		rds_channel_filt, state_rds_channel = signal.lfilter(rds_channel_coeff, 1.0, fm_demod, zi=state_rds_channel)
 
-		else:
+		#RDS Carrier Recovery Block
+        #	RDS all pass filter	XX takes in rds_channel?
+		rds_allpass, state_rds_allpass = allPass(rds_channel_filt, state_rds_allpass)
 
-            #all pass filter
-			audio_allpass, state_allpass = allPass(fm_demod,state_allpass)
+		#	Squaring Non-linearity
+		rds_sqr_nonlin = rds_channel_filt * rds_channel_filt
 
-			#filter stereo
-			stereo_filt, state_stereo = convolveBlockFastFIR(fm_demod, stereo_coeff, state_stereo, 1)
-			carrier_filt, state_carrier = convolveBlockFastFIR(fm_demod, carrier_coeff, state_carrier, 1)
+		#	Bandpass filter
+		rds_carrier_filt, state_rds_carrier = signal.lfilter(rds_carrier_coeff, 1.0, rds_sqr_nonlin, zi=state_rds_carrier)
 
-			#RDS filter
-			rds_channel_filt, state_rds_channel = convolveBlockFastFIR(fm_demod, rds_channel_coeff, state_rds_channel, 1)
+		#	RDS PLL	XXFs? phase adjust?
+		rds_PLL, state_rds_pll = fmPll(rds_carrier_filt, 114e3, if_fs, state_rds_pll, ncoScale=0.5, normBandwidth=0.001)
 
-			rds_carrier_input = rds_channel_filt*rds_channel_filt
+		#RDS Demodulation
+		#	Mixer
+		rds_mixer = rds_PLL[:-1] * rds_allpass * 2
+		print("rds_PLL size = ", len(rds_PLL), end='\n')
+		print("rds_allpass size = ", len(rds_allpass), end='\n')
 
-			rds_carrier_filt, state_rds_carrier = convolveBlockFastFIR(rds_carrier_input, rds_carrier_coeff, state_rds_carrier, 1)
-			# to be updated by you for the takehome exercise
-			# with your own code for BLOCK convolution
-			#audio_filt, state_mono = lpBlockFilter(audio_coeff, fm_demod, state_mono, printData)
-			if (mode == 0 or mode == 1):
-				audio_filt, state_mono = convolveBlockFastFIR(audio_allpass, audio_coeff, state_mono, audio_decim)
-			elif (mode == 2 or mode == 3):
-				audio_filt, state_mono = convolveBlockResampleFIR(audio_allpass, audio_coeff, state_mono, audio_decim, audio_upsamp)
+		#	Low Pass Filter XX state?
+		rds_mixer_filt, state_rds_middleLPF = signal.lfilter(rds_middleLPF_coeff, 1.0, rds_mixer, zi=state_rds_middleLPF)
+		print("rds_mixer_filt size = ", len(rds_mixer_filt), end='\n')
 
-		if(block_count == test_block):
-			print("Filtered Mono Audio", audio_filt, end='\n')
-			print("Audio_filt data size =" + str(len(audio_filt)))
+		#	Rational Resampler
+		#rds_resampler_coeff = impResponse(rds_taps, if_fs*rds_upsamp, (rds_upsamp*if_fs)/rds_decim)	#XX Fc = U*Fs / 2*D or U*Fs/D
+		print("rds_resampler_coeff = ", len(rds_resampler_coeff), end='\n')
+		rds_resampler_out, state_rds_resampler = convolveBlockResampleFIR(rds_mixer_filt, rds_resampler_coeff, \
+			state_rds_resampler, rds_decim, rds_upsamp)
 
-		# downsample audio data
-		# to be updated by you during in-lab (same code for takehome)
-		#audio_block = audio_filt[::audio_decim]
+		# Root-raised Cosine Filter XX just an LPF, right?
+		rds_RRC_out, state_rds_RRC = signal.lfilter(rds_RRC_coeff, 1.0, rds_resampler_out, zi=state_rds_RRC)
 
-		#if(block_count == test_block):
-		#	print("Down Sampled Mono Audio", audio_block, end='\n')
-
-		#PLL
-			#stereo PLL
-		PLL,state_Pll = fmPll(carrier_filt,19e3,if_fs,state_Pll)
-			#RDS PLL
-		PLL_rds,state_pll_rds = fmPll(rds_carrier_filt,114e3,if_fs,state_pll_rds,0.5,0.0,0.003)
-		#print("PLL START:", PLL[0])
-		#print("PLL END:",PLL[-1])
-		#print("state:", state_Pll)
-
-		#Stereo Processing Mixer
-		mixer = PLL[:-1]*stereo_filt*2
-
-		#RDS Demodulation mixer
-		rds_channel_allpass, state_allpass_rds = allPass(rds_channel_filt, state_allpass_rds)
-		print("\n",len(PLL_rds))
-		print("\n",len(rds_channel_allpass))
-		mixer = PLL_rds[:-1]*rds_channel_allpass*2
-
-
-
-
-
-		if (mode == 0 or mode == 1):
-			stereo_final, state_stereofilt = convolveBlockFastFIR(mixer, audio_coeff, state_stereofilt, audio_decim)
-		elif (mode == 2 or mode == 3):
-			stereo_final, state_stereofilt = convolveBlockResampleFIR(mixer, audio_coeff, state_stereofilt, audio_decim, audio_upsamp)
-		#audio_dataL=stereo_final+audio_filt
-		#print("m=",audio_filt[500])
-		#print("s=",stereo_final[500])
-		#print("l=",audio_dataL[500])
-		#audio_dataR=audio_filt-stereo_final
-		#print("r=",audio_dataR[500])
-		# concatenate the most recently processed audio_block
-		# to the previous blocks stored already in audio_data
-		audio_dataL = stereo_final+audio_filt
-		#audio_dataR = stereo_final-audio_filt
-		audio_dataR = audio_filt-stereo_final
-		#
-		audio_data_left = np.concatenate((audio_data_left, audio_dataL))
-		audio_data_right = np.concatenate((audio_data_right, audio_dataR))
 
 		# to save runtime select the range of blocks to log data
 		# this includes both saving binary files as well plotting PSD
@@ -371,8 +316,6 @@ if __name__ == "__main__":
 	for i in range(0,len(audio_data_left)-1):
 		audio_data[2*i] = audio_data_left[i]
 		audio_data[2*i+1] = audio_data_right[i]
-
-
 
 
 	# write audio data to file
