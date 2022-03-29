@@ -291,6 +291,7 @@ void RF_MONO(std::queue<std::vector<float>> &my_queue, std::mutex& my_mutex, \
 int main(int argc, char* argv[])
 {
 
+	/*
 	int mode = 0;
 	int audio_channels = 1;
 	//Set operating mode based on cmd line arguments
@@ -307,6 +308,24 @@ int main(int argc, char* argv[])
 			std::cerr << "Wrong mode " << mode << std::endl; exit(1);
 		}
 		else { std::cerr << " Number of channels set to: " << audio_channels << std::endl; }
+	}else {
+		std::cerr << "Usage: " << argv[0] << std::endl;
+		std::cerr << "or " << std::endl;
+		std::cerr << "Usage: " << argv[0] << " <mode>" << std::endl;
+		std::cerr << "\t\t <mode> is a value from 0 to 3" << std::endl;
+		exit(1);
+	}*/
+
+	int mode = 0;
+	//Set operating mode based on cmd line arguments
+	if(argc < 2){
+		std::cerr << "Operating in default mode 0:" << std::endl;
+	}else if (argc == 2){
+		mode = atoi(argv[1]);
+		if(mode > 3){
+			std::cerr << "Wrong mode " << mode << std::endl;
+			exit(1);}
+		else { std::cerr << "Operating in mode:" << mode << std::endl; }
 	}else {
 		std::cerr << "Usage: " << argv[0] << std::endl;
 		std::cerr << "or " << std::endl;
@@ -373,6 +392,9 @@ int main(int argc, char* argv[])
   std::thread t_FRE = std::thread(RF_FrontEnd, std::ref(my_queue), std::ref(my_mutex), std::ref(my_cvar), \
 		std::ref(my_params));
 
+	std::thread t_audio = std::thread(RF_STEREO, std::ref(my_queue), std::ref(my_mutex), std::ref(my_cvar), \
+			std::ref(my_params), std::ref(my_states));
+	/*
 	std::thread t_audio;
 	if(audio_channels == 1){
 		// consumer thread1 -- MOno
@@ -383,7 +405,7 @@ int main(int argc, char* argv[])
 		// consumer thread1 -- Stereo
 		t_audio = std::thread(RF_STEREO, std::ref(my_queue), std::ref(my_mutex), std::ref(my_cvar), \
 			std::ref(my_params), std::ref(my_states));
-	}
+	}*/
 
   t_FRE.join();
   t_audio.join();
