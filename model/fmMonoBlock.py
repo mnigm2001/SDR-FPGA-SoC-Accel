@@ -49,7 +49,6 @@ if __name__ == "__main__":
 			print("Operating in mode 1")
 		elif (mode == 2):
 			print("Operating in mode 2")
-			rf_Fs,if_fs,audio_Fs,rf_decim,audio_decim,audio_upsamp,audio_taps = 2400000,240000,44100.0,10,800,147,101*audio_upsamp
 		elif (mode == 3):
 			print("Operating in mode 3")
 		else:
@@ -88,6 +87,8 @@ if __name__ == "__main__":
 	#Stereo
 	stereo_taps = 151;
 
+	#RDS
+	rds_taps = 151
 	# read the raw IQ data from the recorded file
 	# IQ data is assumed to be in 8-bits unsigned (and interleaved)
 	in_fname = "../data/lab3_iq_samples/stereo_l0_r9.raw"
@@ -111,11 +112,14 @@ if __name__ == "__main__":
 		# to be updated by you for the takehome exercise
 		carrier_coeff = bandPass(stereo_taps,if_fs,18.5e3,19.5e3)
 		stereo_coeff = bandPass(stereo_taps,if_fs,22e3,54e3)
+		rds_channel_coeff = bandPass(rds_taps,if_fs,54e3,60e3)
+		rds_carrier_coeff = bandPass(rds_taps,if_fs,113.5e3,114.5e3)
 		# with your own code for impulse response generation
 		if (mode == 0 or mode == 1):
 			audio_coeff = impResponse(audio_taps,if_fs, audio_Fc)
 		elif (mode == 2 or mode == 3):
 			audio_coeff = impResponse(audio_taps,if_fs*audio_upsamp, audio_Fc)
+
 
 
 	# set up the subfigures for plotting
@@ -135,27 +139,41 @@ if __name__ == "__main__":
 
 	print("Block size =",block_size)
 
-	block_count = 0
+	block_count = 229
 
 	# states needed for continuity in block processing
+		#Front-end states
 	state_i_lpf_100k = np.zeros(rf_taps-1)
 	state_q_lpf_100k = np.zeros(rf_taps-1)
 	state_phase = 0
+	state_IQ = np.zeros(2)
 	# add state as needed for the mono channel filter
+		#Mono path states
 	state_mono = np.zeros(audio_taps-1)
+		#Stereo Path states
 	state_stereo = np.zeros(stereo_taps-1)
 	state_carrier = np.zeros(stereo_taps-1)
 	state_stereofilt = np.zeros(audio_taps-1)
-	state_IQ = np.zeros(2)
+
 	state_allpass = np.zeros(int((stereo_taps-1)/2))
 
 	state_Pll=[0.0,0.0,1.0,0.0,1.0,0]
 
+		#RDS states
+	state_pll_rds = [0.0,0.0,1.0,0.0,1.0,0]
+	state_rds_channel = np.zeros(rds_taps-1)
+	state_rds_carrier = np.zeros(rds_taps-1)
+	state_allpass_rds = np.zeros(int((rds_taps-1)/2))
+
 	# audio buffer that stores all the audio blocks
+		#Mono data arrays
+	mono_data = np.array([])
+		#stereo data arrays
+	stereo_data = np.array([])
 	audio_data_left = np.array([]) # used to concatenate filtered blocks (audio data)
 	audio_data_right = np.array([])
-	mono_data = np.array([])
-	stereo_data = np.array([])
+		#rds_data arrays
+
 
 	printData = False
 	test_block = 10
@@ -232,6 +250,13 @@ if __name__ == "__main__":
 			#filter stereo
 			stereo_filt, state_stereo = convolveBlockFastFIR(fm_demod, stereo_coeff, state_stereo, 1)
 			carrier_filt, state_carrier = convolveBlockFastFIR(fm_demod, carrier_coeff, state_carrier, 1)
+
+			#RDS filter
+			rds_channel_filt, state_rds_channel = convolveBlockFastFIR(fm_demod, rds_channel_coeff, state_rds_channel, 1)
+
+			rds_carrier_input = rds_channel_filt*rds_channel_filt
+
+			rds_carrier_filt, state_rds_carrier = convolveBlockFastFIR(rds_carrier_input, rds_carrier_coeff, state_rds_carrier, 1)
 			# to be updated by you for the takehome exercise
 			# with your own code for BLOCK convolution
 			#audio_filt, state_mono = lpBlockFilter(audio_coeff, fm_demod, state_mono, printData)
@@ -252,13 +277,25 @@ if __name__ == "__main__":
 		#	print("Down Sampled Mono Audio", audio_block, end='\n')
 
 		#PLL
+			#stereo PLL
 		PLL,state_Pll = fmPll(carrier_filt,19e3,if_fs,state_Pll)
+			#RDS PLL
+		PLL_rds,state_pll_rds = fmPll(rds_carrier_filt,114e3,if_fs,state_pll_rds,0.5,0.0,0.003)
 		#print("PLL START:", PLL[0])
 		#print("PLL END:",PLL[-1])
 		#print("state:", state_Pll)
 
 		#Stereo Processing Mixer
 		mixer = PLL[:-1]*stereo_filt*2
+
+		#RDS Demodulation mixer
+		rds_channel_allpass, state_allpass_rds = allPass(rds_channel_filt, state_allpass_rds)
+		print("\n",len(PLL_rds))
+		print("\n",len(rds_channel_allpass))
+		mixer = PLL_rds[:-1]*rds_channel_allpass*2
+
+
+
 
 
 		if (mode == 0 or mode == 1):
@@ -283,7 +320,7 @@ if __name__ == "__main__":
 		# to save runtime select the range of blocks to log data
 		# this includes both saving binary files as well plotting PSD
 		# below we assume we want to plot for graphs for blocks 10 and 11
-		'''
+
 		if block_count >= 229 and block_count < 230:
 
 			#print("fm_demod size= ", len(fm_demod), end='\n')
@@ -318,7 +355,7 @@ if __name__ == "__main__":
 			#plt.plot(PLL)
 
 			fig.savefig("../data/stereo_testing" + str(block_count) + ".png")
-		'''
+
 		block_count += 1
 	print('Block count =' + str(block_count))
 	print("audio_data_left size = ", len(audio_data_left), end='\n')
@@ -330,13 +367,14 @@ if __name__ == "__main__":
 	#concatenate both left and right channels
 	audio_data = np.zeros(len(audio_data_left)+len(audio_data_right))
 	print("audio_data size = ", len(audio_data), end='\n')
-	
+
 	for i in range(0,len(audio_data_left)-1):
 		audio_data[2*i] = audio_data_left[i]
 		audio_data[2*i+1] = audio_data_right[i]
 
 
-	print(" k =",k)
+
+
 	# write audio data to file
 	out_fname = "../data/fmLeftMode2.wav"
 	wavfile.write(out_fname, int(audio_Fs), np.int16((audio_data_left/2)*32767))

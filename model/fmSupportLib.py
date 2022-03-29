@@ -10,10 +10,48 @@
 import numpy as np
 import math, cmath
 
+def impulseResponseRootRaisedCosine(Fs, N_taps):
+
+	"""
+	Root raised cosine (RRC) filter
+
+	Fs  		sampling rate at the output of the resampler in the RDS path
+				sampling rate must be an integer multipler of 2375
+				this integer multiple is the number of samples per symbol
+
+	N_taps  	number of filter taps
+
+	"""
+
+	# duration for each symbol - should NOT be changed for RDS!
+	T_symbol = 1/2375.0
+
+	# roll-off factor (must be greater than 0 and smaller than 1)
+	# for RDS a value in the range of 0.9 is a good trade-off between
+	# the excess bandwidth and the size/duration of ripples in the time-domain
+	beta = 0.90
+
+	# the RRC inpulse response that will be computed in this function
+	impulseResponseRRC = np.empty(N_taps)
+
+	for k in range(N_taps):
+		t = float((k-N_taps/2))/Fs
+		# we ignore the 1/T_symbol scale factor
+		if t == 0.0: impulseResponseRRC[k] = 1.0 + beta*((4/math.pi)-1)
+		elif t == -T_symbol/(4*beta) or t == T_symbol/(4*beta):
+			impulseResponseRRC[k] = (beta/np.sqrt(2))*(((1+2/math.pi)* \
+					(math.sin(math.pi/(4*beta)))) + ((1-2/math.pi)*(math.cos(math.pi/(4*beta)))))
+		else: impulseResponseRRC[k] = (math.sin(math.pi*t*(1-beta)/T_symbol) +  \
+					4*beta*(t/T_symbol)*math.cos(math.pi*t*(1+beta)/T_symbol))/ \
+					(math.pi*t*(1-(4*beta*t/T_symbol)*(4*beta*t/T_symbol))/T_symbol)
+
+	# returns the RRC impulse response to be used by convolution
+	return impulseResponseRRC
+
 def allPass(input_block, state_block):
     output_block= np.concatenate((state_block,input_block[:-len(state_block)]))
     state_block=input_block[-len(state_block):]
-    
+
     return output_block,state_block
 
 def fmPll(pllIn, freq, Fs,state,ncoScale = 2.0, phaseAdjust = 0.0, normBandwidth = 0.01,):
@@ -69,26 +107,26 @@ def fmPll(pllIn, freq, Fs,state,ncoScale = 2.0, phaseAdjust = 0.0, normBandwidth
 		feedbackI = math.cos(trigArg)
 		feedbackQ = math.sin(trigArg)
 		ncoOut[k+1] = math.cos(trigArg*ncoScale + phaseAdjust)
-		
+
 	stateout = [integrator,phaseEst,feedbackI,feedbackQ,ncoOut[-1],trigOffset]
 	# for stereo only the in-phase NCO component should be returned
 	# for block processing you should also return the state
 	return ncoOut,stateout
 	# for RDS add also the quadrature NCO component to the output
-	
+
 
 #Function to generate impulse response coefficients
 def bandPass(N_taps,Fs, Fb,Fe):
 	coeff = np.zeros(N_taps)
 	Normcenter = ((Fe+Fb)/2)/(Fs/2)
 	Normpass = (Fe-Fb)/(Fs/2)
-	
+
 	for i in range(0,N_taps):
 		if (i==(N_taps-1)/2):
 			coeff[i] = Normpass
 		else:
 			coeff[i] = Normpass*((np.sin(np.pi*Normpass/2*(i-(N_taps-1)/2)))/(np.pi*Normpass/2*(i-(N_taps-1)/2)))
-		
+
 		coeff[i]= coeff[i]*np.cos(i*(np.pi)*Normcenter)
 		coeff[i] = coeff[i]*(np.sin(i*np.pi/N_taps))**2
 	return coeff
