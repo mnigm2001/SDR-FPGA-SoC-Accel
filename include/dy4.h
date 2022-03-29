@@ -13,6 +13,10 @@ Ontario, Canada
 #include <cstring>
 #include <algorithm>
 #include <chrono>
+#include <thread>
+#include <queue>
+#include <mutex>
+#include <condition_variable>
 
 // some general and reusable stuff
 // our beloved PI constant
@@ -21,5 +25,8 @@ Ontario, Canada
 // although we use DFT (no FFT ... yet), the number of points for a
 // Fourier transform is defined as NFFT (same as matplotlib)
 #define NFFT 512
+
+// Queue size for our program
+#define QUEUE_ELEMS 6
 
 #endif // DY4_DY4_H
