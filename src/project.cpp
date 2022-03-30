@@ -107,7 +107,7 @@ void RF_FrontEnd(std::queue<std::vector<float>> &my_queue, std::mutex& my_mutex,
     // FM demod
     std::vector<float> fm_demod;
     fmDemod(fm_demod, I_filt, Q_filt, prev_i, prev_q);
-    std::cerr << "\t PRODUCED FmDemod\n";
+    //std::cerr << "\t PRODUCED FmDemod\n";
     //printFirstLastN(fm_demod, 5, 5, "fm_demod");
 
     //pass data to the queue using mutexes and
@@ -146,6 +146,7 @@ void RF_STEREO(std::queue<std::vector<float>> &my_queue, std::mutex& my_mutex, \
 	bandPass(if_fs, 18.5e3, 19.5e3, audio_params.stereo_taps, carrier_coeff);
 	bandPass(if_fs, 22e3, 54e3, audio_params.stereo_taps, stereo_coeff);
 
+
   while(1)
   {
     // extract data from the queue using mutexes and cond variables as a sync mechanism
@@ -168,6 +169,10 @@ void RF_STEREO(std::queue<std::vector<float>> &my_queue, std::mutex& my_mutex, \
 		std::vector<float> carrier_filt;
 		convolveBlockFIR(stereo_filt, fm_demod, stereo_coeff, my_states.state_stereo);
 		convolveBlockFIR(carrier_filt, fm_demod, carrier_coeff, my_states.state_carrier);
+		std::cerr << "stereo filt size = " << stereo_filt.size() << std::endl;
+		std::cerr << " block_size = " << 1024 * audio_params.rf_decim * audio_params.audio_decim * 2 << std::endl;
+		std::cerr << " size pred = " << 1024 * audio_params.audio_decim << std::endl;
+		std::cerr << " size pred 2 = " << 1024 * audio_params.audio_decim << std::endl;
 
     //Extracting Mono Audio
 		// extract the mono audio data through filtering
@@ -178,7 +183,7 @@ void RF_STEREO(std::queue<std::vector<float>> &my_queue, std::mutex& my_mutex, \
 		else if ((mode == 2) || (mode == 3)) { convolveBlockResampleFIR(audio_filt, audio_allpass, audio_coeff, \
 			my_states.state_mono, audio_decim, audio_upsamp, false); }
 
-		std::cerr << " CONSUMED FmDemod\n";
+		//std::cerr << " CONSUMED FmDemod\n";
 		//printFirstLastN(audio_filt, 5, 5, "audio_filt");
 
 		//PLL
@@ -316,6 +321,7 @@ int main(int argc, char* argv[])
 		exit(1);
 	}*/
 
+	/*
 	int mode = 0;
 	//Set operating mode based on cmd line arguments
 	if(argc < 2){
@@ -332,7 +338,7 @@ int main(int argc, char* argv[])
 		std::cerr << "Usage: " << argv[0] << " <mode>" << std::endl;
 		std::cerr << "\t\t <mode> is a value from 0 to 3" << std::endl;
 		exit(1);
-	}
+	}*/
 
   int rf_Fs, if_fs, rf_decim, audio_decim, audio_upsamp, audio_taps;	//SHOULD WE MAKE THEM ALL FLOAT?
 	float audio_Fs;
@@ -392,9 +398,10 @@ int main(int argc, char* argv[])
   std::thread t_FRE = std::thread(RF_FrontEnd, std::ref(my_queue), std::ref(my_mutex), std::ref(my_cvar), \
 		std::ref(my_params));
 
-	std::thread t_audio = std::thread(RF_STEREO, std::ref(my_queue), std::ref(my_mutex), std::ref(my_cvar), \
-			std::ref(my_params), std::ref(my_states));
 	/*
+	std::thread t_audio = std::thread(RF_STEREO, std::ref(my_queue), std::ref(my_mutex), std::ref(my_cvar), \
+			std::ref(my_params), std::ref(my_states));*/
+
 	std::thread t_audio;
 	if(audio_channels == 1){
 		// consumer thread1 -- MOno
@@ -405,7 +412,7 @@ int main(int argc, char* argv[])
 		// consumer thread1 -- Stereo
 		t_audio = std::thread(RF_STEREO, std::ref(my_queue), std::ref(my_mutex), std::ref(my_cvar), \
 			std::ref(my_params), std::ref(my_states));
-	}*/
+	}
 
   t_FRE.join();
   t_audio.join();

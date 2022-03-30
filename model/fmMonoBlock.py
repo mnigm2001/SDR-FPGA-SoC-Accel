@@ -40,12 +40,12 @@ if __name__ == "__main__":
 
 	rf_Fs, if_fs, rf_decim, audio_decim, audio_upsamp, audio_taps = 0,0,0,0,0,0
 	audio_Fs = 0.0
+	rds_resampler_taps = 0
 	rds_upsamp = 0
 	rds_decim = 0
 	rds_taps = 0
 	rds_SPS = 0
 	rds_RRC_taps = 0
-	rds_middleLPF_taps = 0
 	#Mode assignment
 	mode = 0
 
@@ -68,10 +68,9 @@ if __name__ == "__main__":
 
 	if (mode == 0):
 		rf_Fs,if_fs,audio_Fs,rf_decim,audio_decim,audio_upsamp,audio_taps = 2400000,240000,48000.0,10,5,0,101
-		rds_middleLPF_taps = 101
 		rds_upsamp = 247
 		rds_decim = 960
-		rds_taps = 101*rds_upsamp
+		rds_resampler_taps = 101*rds_upsamp
 		rds_SPS = 26
 		rds_RRC_taps = 101
 	elif (mode == 1):
@@ -79,10 +78,9 @@ if __name__ == "__main__":
 	elif (mode == 2):
 		rf_Fs,if_fs,audio_Fs,rf_decim,audio_decim,audio_upsamp = 2400000,240000,44100.0,10,800,147
 		audio_taps=101*audio_upsamp
-		rds_middleLPF_taps = 101
 		rds_upsamp = 817
 		rds_decim = 1920
-		rds_taps = 101*rds_upsamp
+		rds_resampler_taps = 101*rds_upsamp
 		rds_SPS = 43
 		rds_RRC_taps = 101
 	elif (mode == 3):
@@ -97,7 +95,6 @@ if __name__ == "__main__":
 	# print ("audio decim = " + str(audio_decim))
 	# print ("audio_upsamp = " + str(audio_upsamp))
 	# print ("audio taps = " + str(audio_taps))
-	print("rds_middleLPF_taps = " + str(rds_middleLPF_taps))
 	print("rds_upsamp = " + str(rds_upsamp))
 	print("rds_decim = " + str(rds_decim))
 	print("rds_taps = " + str(rds_taps))
@@ -107,13 +104,14 @@ if __name__ == "__main__":
 
 
 	#Assigning constant global variables
-	rf_Fc = 100000;
-	rf_taps = 151;
-	audio_Fc = 16000;
+	rf_Fc = 100000
+	rf_taps = 151
+	audio_Fc = 16000
 
 	#Stereo
-	stereo_taps = 151;
+	stereo_taps = 151
 
+	rds_taps = 151
 	# read the raw IQ data from the recorded file
 	# IQ data is assumed to be in 8-bits unsigned (and interleaved)
 	in_fname = "../data/lab3_iq_samples/samples1.raw"
@@ -131,13 +129,12 @@ if __name__ == "__main__":
 		audio_coeff = signal.firwin(audio_taps, audio_Fc/(240e3/2), window=('hann'))
 	else:
 		# Stereo coefficients
-		carrier_coeff = bandPass(stereo_taps, if_fs,18.5e3,19.5e3)
-		stereo_coeff = bandPass(stereo_taps, if_fs,22e3,54e3)
+		carrier_coeff = bandPass(stereo_taps, if_fs, 18.5e3, 19.5e3)
+		stereo_coeff = bandPass(stereo_taps, if_fs, 22e3, 54e3)
 		# RDS coefficients
 		rds_channel_coeff = bandPass(rds_taps, if_fs, 54e3, 60e3)
 		rds_carrier_coeff = bandPass(rds_taps, if_fs, 113.5e3, 114.5e3)
-		rds_middleLPF_coeff = impResponse(rds_middleLPF_taps, if_fs, 3e3)
-		rds_resampler_coeff = impResponse(rds_taps, if_fs*rds_upsamp, (rds_upsamp*if_fs)/rds_decim)	#XX Fc = U*Fs / 2*D or U*Fs/D
+		rds_resampler_coeff = impResponse(rds_resampler_taps, if_fs*rds_upsamp, 3e3)
 		rds_RRC_coeff = impulseResponseRootRaisedCosine(2375*rds_SPS, rds_RRC_taps)	# XX Fs?
 		# Mono coefficients
 		if (mode == 0 or mode == 1):
@@ -155,9 +152,11 @@ if __name__ == "__main__":
 	# select a block_size that is a multiple of KB
 	# and a multiple of decimation factors
 	if (mode == 0 or mode == 1):
-		block_size =  1024 * rf_decim * audio_decim * 2
+		#block_size =  1024 * rf_decim * audio_decim * 2
+		block_size =  2 * rf_decim * audio_decim * rds_decim * 2
 	elif (mode == 2):
-		block_size = 7 * rf_decim * audio_decim * 2
+		#block_size = 7 * rf_decim * audio_decim * 2
+		block_size = int((rf_decim * audio_decim * rds_decim * 2 )/100)
 	elif (mode == 3):
 		block_size = 3 * rf_decim * audio_decim * 2
 
@@ -176,15 +175,14 @@ if __name__ == "__main__":
 	state_carrier = np.zeros(stereo_taps-1)
 	state_stereofilt = np.zeros(audio_taps-1)
 	state_allpass = np.zeros(int((stereo_taps-1)/2))
-	state_Pll=[0.0, 0.0, 1.0, 0.0, 1.0, 0]
+	state_Pll = [0.0, 0.0, 1.0, 0.0, 1.0, 0]
 	#	RDS states
 	state_rds_pll = [0.0, 0.0, 1.0, 0.0, 1.0, 0]
 	state_rds_channel = np.zeros(rds_taps-1)
 	state_rds_carrier = np.zeros(rds_taps-1)
 	state_rds_allpass = np.zeros(int((rds_taps-1)/2))
-	state_rds_resampler = np.zeros(rds_taps-1)
+	state_rds_resampler = np.zeros(rds_resampler_taps-1)
 	state_rds_RRC = np.zeros(rds_RRC_taps-1)
-	state_rds_middleLPF = np.zeros(rds_middleLPF_taps-1)
 
 	# audio buffer that stores all the audio blocks
 	#	Mono data array
@@ -240,7 +238,7 @@ if __name__ == "__main__":
 		rds_carrier_filt, state_rds_carrier = signal.lfilter(rds_carrier_coeff, 1.0, rds_sqr_nonlin, zi=state_rds_carrier)
 
 		#	RDS PLL	XXFs? phase adjust?
-		rds_PLL, state_rds_pll = fmPll(rds_carrier_filt, 114e3, if_fs, state_rds_pll, ncoScale=0.5, normBandwidth=0.001)
+		rds_PLL, state_rds_pll = fmPll(rds_carrier_filt, 114e3, if_fs, state_rds_pll, ncoScale=0.5, normBandwidth=0.003)
 
 		#RDS Demodulation
 		#	Mixer
@@ -248,14 +246,10 @@ if __name__ == "__main__":
 		print("rds_PLL size = ", len(rds_PLL), end='\n')
 		print("rds_allpass size = ", len(rds_allpass), end='\n')
 
-		#	Low Pass Filter XX state?
-		rds_mixer_filt, state_rds_middleLPF = signal.lfilter(rds_middleLPF_coeff, 1.0, rds_mixer, zi=state_rds_middleLPF)
-		print("rds_mixer_filt size = ", len(rds_mixer_filt), end='\n')
-
 		#	Rational Resampler
 		#rds_resampler_coeff = impResponse(rds_taps, if_fs*rds_upsamp, (rds_upsamp*if_fs)/rds_decim)	#XX Fc = U*Fs / 2*D or U*Fs/D
 		print("rds_resampler_coeff = ", len(rds_resampler_coeff), end='\n')
-		rds_resampler_out, state_rds_resampler = convolveBlockResampleFIR(rds_mixer_filt, rds_resampler_coeff, \
+		rds_resampler_out, state_rds_resampler = convolveBlockResampleFIR(rds_mixer, rds_resampler_coeff, \
 			state_rds_resampler, rds_decim, rds_upsamp)
 
 		# Root-raised Cosine Filter XX just an LPF, right?

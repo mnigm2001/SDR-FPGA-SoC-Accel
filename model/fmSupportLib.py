@@ -147,11 +147,12 @@ def impResponse(N_taps,Fs, Fc):
 
 def convolveBlockResampleFIR(x, h, state, audio_decim, audio_upsamp):
 	output_filt = np.zeros(int(len(x)*audio_upsamp/audio_decim))
-
+	print("x size = ", len(x), " h size = ", len(h), " output_filt size = ", len(output_filt), end='\n')
 	for m in range(0, len(x)*audio_upsamp, audio_decim):
 		phase = m%audio_upsamp
 		for n in range(phase, len(h), audio_upsamp):
 			if (m-n >= 0):
+				#print("m = ", m, " n = ", n, " m-n ", m-n," m/decim = ", m/audio_decim, " m-n/decim = ", (m-n)/audio_upsamp, end='\n')
 				output_filt[int(m/audio_decim)] += h[n] * x[int((m-n)/audio_upsamp)]
 			else:
 				output_filt[int(m/audio_decim)] += h[n] * state[m-n+len(state)]
