@@ -8,6 +8,7 @@
 #
 
 import matplotlib.pyplot as plt
+import matplotlib.pyplot as plt2
 from scipy.io import wavfile
 from scipy import signal
 import numpy as np
@@ -77,7 +78,7 @@ if __name__ == "__main__":
 		rf_Fs,if_fs,audio_Fs,rf_decim,audio_decim,audio_upsamp,audio_taps = 1440000,288000,48000.0,5,6,0,101
 	elif (mode == 2):
 		rf_Fs,if_fs,audio_Fs,rf_decim,audio_decim,audio_upsamp = 2400000,240000,44100.0,10,800,147
-		audio_taps=101*audio_upsamp
+		audio_taps = 101*audio_upsamp
 		rds_upsamp = 817
 		rds_decim = 1920
 		rds_resampler_taps = 101*rds_upsamp
@@ -122,7 +123,8 @@ if __name__ == "__main__":
 	print("Reformatted raw RF data to 32-bit float format (" + str(iq_data.size * iq_data.itemsize) + " bytes)")
 
 	# coefficients for the front-end low-pass filter
-	rf_coeff = signal.firwin(rf_taps, rf_Fc/(rf_Fs/2), window=('hann'))
+	#rf_coeff = signal.firwin(rf_taps, rf_Fc/(rf_Fs/2), window=('hann'))
+	rf_coeff = impResponse(rf_taps, rf_Fs, rf_Fc)
 
 	# coefficients for the filters
 	if il_vs_th == 0:
@@ -149,14 +151,20 @@ if __name__ == "__main__":
 	fig, (ax0, ax1, ax2) = plt.subplots(nrows=3, gridspec_kw={'height_ratios': subfig_height})
 	fig.subplots_adjust(hspace = .6)
 
+	# IQ constellation figure
+	plt2.rc('figure', figsize=(6, 5))	# the size of the entire figure
+	fig2, ax_fig2 = plt2.subplots()
+	ax_fig2.set_title("IQ Constellation Graph")
+
+
 	# select a block_size that is a multiple of KB
 	# and a multiple of decimation factors
 	if (mode == 0 or mode == 1):
-		#block_size =  1024 * rf_decim * audio_decim * 2
+		#block_size =  1024 * rf_decim * audio_decim *  2
 		block_size =  2 * rf_decim * audio_decim * rds_decim * 2
 	elif (mode == 2):
 		#block_size = 7 * rf_decim * audio_decim * 2
-		block_size = int((rf_decim * audio_decim * rds_decim * 2 )/100)
+		block_size = rf_decim * audio_decim * rds_decim * 2
 	elif (mode == 3):
 		block_size = 3 * rf_decim * audio_decim * 2
 
@@ -177,12 +185,14 @@ if __name__ == "__main__":
 	state_allpass = np.zeros(int((stereo_taps-1)/2))
 	state_Pll = [0.0, 0.0, 1.0, 0.0, 1.0, 0]
 	#	RDS states
-	state_rds_pll = [0.0, 0.0, 1.0, 0.0, 1.0, 0]
+	state_rds_pll = [0.0, 0.0, 1.0, 0.0, 1.0, 0, 1.0]
 	state_rds_channel = np.zeros(rds_taps-1)
 	state_rds_carrier = np.zeros(rds_taps-1)
 	state_rds_allpass = np.zeros(int((rds_taps-1)/2))
 	state_rds_resampler = np.zeros(rds_resampler_taps-1)
+	state_rds_resampler2 = np.zeros(rds_resampler_taps-1)
 	state_rds_RRC = np.zeros(rds_RRC_taps-1)
+	state_rds_RRC2 = np.zeros(rds_RRC_taps-1)
 
 	# audio buffer that stores all the audio blocks
 	#	Mono data array
@@ -213,16 +223,25 @@ if __name__ == "__main__":
 		# downsample the I/Q data from the FM channel
 		i_ds = i_filt[::rf_decim]
 		q_ds = q_filt[::rf_decim]
+		#print("  i_ds = ", i_ds, end='\n')
 
 		# FM demodulator
 		if il_vs_th == 0:
 			fm_demod, state_phase = fmDemodArctan(i_ds, q_ds, state_phase)
 		else:
 			fm_demod, state_IQ = compEffDemod(i_ds, q_ds, state_IQ)
+
+		'''
+		i_filt, state_i_lpf_100k = convolveBlockFastFIR(iq_data[(block_count)*block_size:(block_count+1)*block_size:2], \
+			rf_coeff, state_i_lpf_100k, rf_decim)
+		q_filt, state_q_lpf_100k = convolveBlockFastFIR(iq_data[(block_count)*block_size+1:(block_count+1)*block_size:2], \
+			rf_coeff, state_q_lpf_100k, rf_decim)
+		fm_demod, state_IQ = compEffDemod(i_filt, q_filt, state_IQ)'''
+
 		# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ Front-End FINISHED ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-		print("fm_demod size = ", len(fm_demod))
-		print("fm_demod = ", fm_demod)
+		#print("fm_demod size = ", len(fm_demod))
+		#print("fm_demod = ", fm_demod)
 
 		#RDS Channel Extraction
 		rds_channel_filt, state_rds_channel = signal.lfilter(rds_channel_coeff, 1.0, fm_demod, zi=state_rds_channel)
@@ -238,29 +257,50 @@ if __name__ == "__main__":
 		rds_carrier_filt, state_rds_carrier = signal.lfilter(rds_carrier_coeff, 1.0, rds_sqr_nonlin, zi=state_rds_carrier)
 
 		#	RDS PLL	XXFs? phase adjust?
-		rds_PLL, state_rds_pll = fmPll(rds_carrier_filt, 114e3, if_fs, state_rds_pll, ncoScale=0.5, normBandwidth=0.003)
+		rds_PLL, rds_PLL_Q, state_rds_pll = fmPll(rds_carrier_filt, 114e3, if_fs, state_rds_pll, ncoScale=0.5, \
+			phaseAdjust=(math.pi/4), normBandwidth=0.003)
 
 		#RDS Demodulation
 		#	Mixer
 		rds_mixer = rds_PLL[:-1] * rds_allpass * 2
-		print("rds_PLL size = ", len(rds_PLL), end='\n')
-		print("rds_allpass size = ", len(rds_allpass), end='\n')
+		#print("rds_PLL size = ", len(rds_PLL), end='\n')
+		#print("rds_allpass size = ", len(rds_allpass), end='\n')
 
 		#	Rational Resampler
 		#rds_resampler_coeff = impResponse(rds_taps, if_fs*rds_upsamp, (rds_upsamp*if_fs)/rds_decim)	#XX Fc = U*Fs / 2*D or U*Fs/D
-		print("rds_resampler_coeff = ", len(rds_resampler_coeff), end='\n')
+		#print("rds_resampler_coeff = ", len(rds_resampler_coeff), end='\n')
 		rds_resampler_out, state_rds_resampler = convolveBlockResampleFIR(rds_mixer, rds_resampler_coeff, \
 			state_rds_resampler, rds_decim, rds_upsamp)
 
 		# Root-raised Cosine Filter XX just an LPF, right?
 		rds_RRC_out, state_rds_RRC = signal.lfilter(rds_RRC_coeff, 1.0, rds_resampler_out, zi=state_rds_RRC)
 
+		#Quad-component - FOR DEBUGGING
+		rds_mixer2 = rds_PLL_Q[:-1] * rds_allpass * 2
+		rds_resampler_out2, state_rds_resampler2 = convolveBlockResampleFIR(rds_mixer2, rds_resampler_coeff, \
+			state_rds_resampler2, rds_decim, rds_upsamp)
+		rds_RRC_out2, state_rds_RRC2 = signal.lfilter(rds_RRC_coeff, 1.0, rds_resampler_out2, zi=state_rds_RRC2)
+
+
+		# Clock and Data Recovery
+		sampling_point_array = np.zeros(len(rds_RRC_out))
+		#sampling_point_array[0] = rds_RRC_out[14] 169
+		for i in range(125, len(sampling_point_array), rds_SPS):
+			#sampling_point_array[int(i/14)-1] = rds_RRC_out[i]
+			sampling_point_array[i] = rds_RRC_out[i]
+		# 125 11/95
+
+		sampling_point_array2 = np.zeros(len(rds_RRC_out))
+		#sampling_point_array[0] = rds_RRC_out[14] 169
+		for i in range(125, len(sampling_point_array2), rds_SPS):
+			#sampling_point_array[int(i/14)-1] = rds_RRC_out[i]
+			sampling_point_array2[i] = rds_RRC_out2[i]
 
 		# to save runtime select the range of blocks to log data
 		# this includes both saving binary files as well plotting PSD
 		# below we assume we want to plot for graphs for blocks 10 and 11
 
-		if block_count >= 229 and block_count < 230:
+		if block_count >= 0 and block_count < 1:
 
 			#print("fm_demod size= ", len(fm_demod), end='\n')
 			#print("audio_filt size= ", len(audio_filt), end='\n')
@@ -276,32 +316,39 @@ if __name__ == "__main__":
 			# create binary file where each sample is a 32-bit float
 			fm_demod.astype('float32').tofile(fm_demod_fname)
 
-			# plot PSD of selected block after extracting mono audio
-			# ... change as needed
-			fmPlotPSD(ax1, stereo_filt, (rf_Fs/rf_decim)/1e3, subfig_height[1], 'Stereo Data')
-			fmPlotPSD(ax1, carrier_filt, (rf_Fs/rf_decim)/1e3, subfig_height[1], 'Stereo Data')
+			#
+			#fmPlotPSD(ax1, stereo_filt, (rf_Fs/rf_decim)/1e3, subfig_height[1], 'Stereo Data')
+			#fmPlotPSD(ax1, carrier_filt, (rf_Fs/rf_decim)/1e3, subfig_height[1], 'Stereo Data')
+
 			# plot PSD of selected block after downsampling mono audio
-			# ... change as needed
 			#fmPlotPSD(ax2, audio_filt, audio_Fs/1e3, subfig_height[2], 'Downsampled Mono Audio')
 			#fmPlotPSD(ax2, stereo_final, audio_Fs/1e3, subfig_height[2], 'Downsampled Mono Audio')
 			#fmPlotPSD(ax2, audio_dataL, audio_Fs/1e3, subfig_height[2], 'Downsampled Mono Audio')
+
 			# save figure to file
-			fmPlotPSD(ax2, mixer, (rf_Fs/rf_decim)/1e3, subfig_height[1], 'Stereo Data')
-			fmPlotPSD(ax2, stereo_final,(rf_Fs/rf_decim)/1e3, subfig_height[1], 'Stereo Data')
-			fmPlotPSD(ax2, PLL, (rf_Fs/rf_decim)/1e3, subfig_height[1], 'Stereo Data')
+			#fmPlotPSD(ax2, mixer, (rf_Fs/rf_decim)/1e3, subfig_height[1], 'Stereo Data')
+			#fmPlotPSD(ax2, stereo_final,(rf_Fs/rf_decim)/1e3, subfig_height[1], 'Stereo Data')
+			#fmPlotPSD(ax2, PLL, (rf_Fs/rf_decim)/1e3, subfig_height[1], 'Stereo Data')
+
 			#plt.plot(stereo_final)
 			#plt.plot(audio_filt)
 			#plt.plot(PLL)
 
-			fig.savefig("../data/stereo_testing" + str(block_count) + ".png")
+			ax1.plot(rds_RRC_out)
+			ax1.plot(rds_resampler_out)
+			ax1.plot(sampling_point_array, linestyle='-')
+			ax1.set_xlim([-10, 1000])
+
+			ax2.plot(rds_RRC_out)
+			ax2.plot(rds_RRC_out2)
+			ax2.set_xlim([-10, 1000])
+
+			ax_fig2.scatter(sampling_point_array, sampling_point_array2, s=10)
+			#ax_fig2.scatter(sampling_point_array, sampling_point_array2, s=10)
+			break
+			#fig.savefig("../data/rds" + str(block_count) + ".png")
 
 		block_count += 1
-	print('Block count =' + str(block_count))
-	print("audio_data_left size = ", len(audio_data_left), end='\n')
-	print("audio_data_left = ", audio_data_left, end='\n')
-	print("audio_data_right size = ", len(audio_data_right), end='\n')
-	print("audio_data_right = ", audio_data_right, end='\n')
-	print('Finished processing all the blocks from the recorded I/Q samples')
 
 	#concatenate both left and right channels
 	audio_data = np.zeros(len(audio_data_left)+len(audio_data_right))
@@ -326,4 +373,4 @@ if __name__ == "__main__":
 	print("Written audio samples to \"" + out_fname + "\" in signed 16-bit format")
 
 	# uncomment assuming you wish to show some plots
-	#plt.show()
+	plt.show()

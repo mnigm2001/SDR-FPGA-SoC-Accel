@@ -296,7 +296,7 @@ void RF_MONO(std::queue<std::vector<float>> &my_queue, std::mutex& my_mutex, \
 int main(int argc, char* argv[])
 {
 
-	/*
+
 	int mode = 0;
 	int audio_channels = 1;
 	//Set operating mode based on cmd line arguments
@@ -319,7 +319,7 @@ int main(int argc, char* argv[])
 		std::cerr << "Usage: " << argv[0] << " <mode>" << std::endl;
 		std::cerr << "\t\t <mode> is a value from 0 to 3" << std::endl;
 		exit(1);
-	}*/
+	}
 
 	/*
 	int mode = 0;

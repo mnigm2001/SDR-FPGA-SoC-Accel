@@ -112,15 +112,15 @@ void printLastN(const std::vector<float> &vector, const unsigned int N, const ch
 //Prints firstN values from the beginning of vector and lastN from the end
 void printFirstLastN(const std::vector<float> &vector, const unsigned int firstN, const unsigned int lastN, const char* vector_name)
 {
-		std::cout << vector_name << " = [ ";
+		std::cerr << vector_name << " = [ ";
 		for(unsigned int i=0; i<firstN; i++){
-			std::cout << vector[i] << ", ";
+			std::cerr << vector[i] << ", ";
 		}
-		std::cout << " ... , ";
+		std::cerr << " ... , ";
 		for (unsigned int i=vector.size()-lastN; i<vector.size()-1; i++){
-			std::cout << vector[i] << ", ";
+			std::cerr << vector[i] << ", ";
 		}
-		std::cout << vector[vector.size()-1] << " ]" << std::endl;
+		std::cerr << vector[vector.size()-1] << " ]" << std::endl;
 }
 
 //

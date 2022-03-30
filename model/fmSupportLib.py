@@ -10,6 +10,10 @@
 import numpy as np
 import math, cmath
 
+
+#def CDR(RRC_out, SPS):
+
+
 def impulseResponseRootRaisedCosine(Fs, N_taps):
 
 	"""
@@ -70,6 +74,7 @@ def fmPll(pllIn, freq, Fs, state, ncoScale = 2.0, phaseAdjust = 0.0, normBandwid
 
 	# output array for the NCO
 	ncoOut = np.empty(len(pllIn)+1)
+	ncoOutQ = np.empty(len(pllIn)+1)
 
 	# initialize internal state
 	#integrator = 0.0
@@ -84,6 +89,7 @@ def fmPll(pllIn, freq, Fs, state, ncoScale = 2.0, phaseAdjust = 0.0, normBandwid
 	feedbackQ = state[3]
 	ncoOut[0] = state[4]
 	trigOffset = state[5]
+	ncoOutQ[0] = state[6]
 	# note: state saving will be needed for block processing
 
 	for k in range(len(pllIn)):
@@ -107,11 +113,12 @@ def fmPll(pllIn, freq, Fs, state, ncoScale = 2.0, phaseAdjust = 0.0, normBandwid
 		feedbackI = math.cos(trigArg)
 		feedbackQ = math.sin(trigArg)
 		ncoOut[k+1] = math.cos(trigArg*ncoScale + phaseAdjust)
+		ncoOutQ[k+1] = math.sin(trigArg*ncoScale + phaseAdjust)
 
-	stateout = [integrator,phaseEst,feedbackI,feedbackQ,ncoOut[-1],trigOffset]
+	stateout = [integrator, phaseEst, feedbackI, feedbackQ, ncoOut[-1], trigOffset, ncoOutQ[-1]]
 	# for stereo only the in-phase NCO component should be returned
 	# for block processing you should also return the state
-	return ncoOut,stateout
+	return ncoOut, ncoOutQ, stateout
 	# for RDS add also the quadrature NCO component to the output
 
 
@@ -147,7 +154,7 @@ def impResponse(N_taps,Fs, Fc):
 
 def convolveBlockResampleFIR(x, h, state, audio_decim, audio_upsamp):
 	output_filt = np.zeros(int(len(x)*audio_upsamp/audio_decim))
-	print("x size = ", len(x), " h size = ", len(h), " output_filt size = ", len(output_filt), end='\n')
+	#print("x size = ", len(x), " h size = ", len(h), " output_filt size = ", len(output_filt), end='\n')
 	for m in range(0, len(x)*audio_upsamp, audio_decim):
 		phase = m%audio_upsamp
 		for n in range(phase, len(h), audio_upsamp):
