@@ -36,16 +36,17 @@ def CDR(input1, start, rds_SPS):
 
 
 	start_init =100
-	MAX_start_limit = 200
+	MAX_start_limit = 400
 	break_limit = 5
 	break_count = 0
 	irreruglar_pairs = np.zeros(2) #0: value from last block, 1:irreruglar_pair
 	unpaired = True
 	limit = 0.3
 	print("START VALUE =",start_init)
-	while(start<MAX_start_limit):
+	while(start_init < MAX_start_limit):
 		start = start_init
-		while(unpaired or break_count<break_limit):
+		break_count = 0
+		while(unpaired and break_count<break_limit):
 			sampling_point_array = np.zeros(len(input1))
 			size=0
 			for i in range(start, len(sampling_point_array), rds_SPS):
@@ -53,21 +54,23 @@ def CDR(input1, start, rds_SPS):
 				size += 1
 
 			#Removing zeros
-			print("START VALUE =",start)
+			print("______________START VALUE =", start, end='_______________\n')
+			print("break count = ", break_count)
 			samples = copyFrom(sampling_point_array, rds_SPS, start, size)
 			print("passed copy from")
 
 			for i in range(0,len(samples), 2):
 				if((i+1)<len(samples)):
-					print("passed out of bounds")
-					if((samples[i]<0 and samples[i+1]<0)or(samples[i]>0 and samples[i+1]>0)):
-						print("irregular pair detected")
+					#print("PASSED OUT OF BOUNDS")
+					if((samples[i] < 0 and samples[i+1] < 0) or (samples[i] > 0 and samples[i+1] > 0)):
+						print("i = ", i, "samples[i] = ", samples[i], "samples[i+1] = ", samples[i+1])
+						print("------irregular pair detected------")
 						#checks the limit condition
-						if(abs(samples[i])<0.3 or abs(samples[i+1])<0.3):
-							if(abs(samples[i])<0.3):
+						if(abs(samples[i]) < 0.3 or abs(samples[i+1]) < 0.3):
+							if(abs(samples[i]) < 0.3):
 								samples[i] = -1*samples[i]
 								print("dealt with by inverting input[",i,"]")
-							elif(abs(samples[i+1])<0.3):
+							elif(abs(samples[i+1]) < 0.3):
 								samples[i+1] = -1*samples[i+1]
 								print("dealt with by inverting input[",i+1,"]")
 						#changes starting position
@@ -78,12 +81,14 @@ def CDR(input1, start, rds_SPS):
 							unpaired = True
 							break
 					else:
-						print("paired=false")
+						#print("UNPAIRED == FALSE")
 						unpaired = False
+
 		print("break_count = ", break_count)
 		if(break_count == break_limit):
 			print("EXCEEDED BREAK LIMIT")
 			start_init += 2
+			print("start_init = ", start_init)
 		else:
 			break
 
