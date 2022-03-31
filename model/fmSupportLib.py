@@ -10,8 +10,96 @@
 import numpy as np
 import math, cmath
 
+'''
+def CDR(rds_RRC_out, rds_SPS):
+	start = 158
+	sampling_point_array = np.zeros(len(rds_RRC_out))
+	for i in range(start, len(sampling_point_array), rds_SPS):
+		#sampling_point_array[int(i/14)-1] = rds_RRC_out[i]
+		sampling_point_array[i] = rds_RRC_out[i]
+	input = np.zeros(90)
+	for i in range(0, len(input)):
+		input[i] = sampling_point_array[int((i-start)/rds_SPS)]
 
-#def CDR(RRC_out, SPS):
+	return output, state
+'''
+'''
+TO DO:
+- shrink the input
+- deal with the irregular start sampling point if any
+
+'''
+
+def CDR(input1, start, rds_SPS):
+
+	#store sampling points from input
+
+
+	start_init =100
+	MAX_start_limit = 200
+	break_limit = 5
+	break_count = 0
+	irreruglar_pairs = np.zeros(2) #0: value from last block, 1:irreruglar_pair
+	unpaired = True
+	limit = 0.3
+	print("START VALUE =",start_init)
+	while(start<MAX_start_limit):
+		start = start_init
+		while(unpaired or break_count<break_limit):
+			sampling_point_array = np.zeros(len(input1))
+			size=0
+			for i in range(start, len(sampling_point_array), rds_SPS):
+				sampling_point_array[i] = input1[i]
+				size += 1
+
+			#Removing zeros
+			print("START VALUE =",start)
+			samples = copyFrom(sampling_point_array, rds_SPS, start, size)
+			print("passed copy from")
+
+			for i in range(0,len(samples), 2):
+				if((i+1)<len(samples)):
+					print("passed out of bounds")
+					if((samples[i]<0 and samples[i+1]<0)or(samples[i]>0 and samples[i+1]>0)):
+						print("irregular pair detected")
+						#checks the limit condition
+						if(abs(samples[i])<0.3 or abs(samples[i+1])<0.3):
+							if(abs(samples[i])<0.3):
+								samples[i] = -1*samples[i]
+								print("dealt with by inverting input[",i,"]")
+							elif(abs(samples[i+1])<0.3):
+								samples[i+1] = -1*samples[i+1]
+								print("dealt with by inverting input[",i+1,"]")
+						#changes starting position
+						else:
+							start = start + rds_SPS
+							print("could not invert either samples, restarting from sample ", start, "..")
+							break_count += 1
+							unpaired = True
+							break
+					else:
+						print("paired=false")
+						unpaired = False
+		print("break_count = ", break_count)
+		if(break_count == break_limit):
+			print("EXCEEDED BREAK LIMIT")
+			start_init += 2
+		else:
+			break
+
+
+	print("No irregular pairs found")
+	print(samples)
+	return samples
+
+def copyFrom(sampling_point_array, rds_SPS, start, size):
+	output = np.zeros(size)
+
+	for i in range(start,len(sampling_point_array), rds_SPS):
+		output[int((i-start)/rds_SPS)] = sampling_point_array[i]
+		#print("for i = ",i,"output[",int((i-start)/rds_SPS),"] = ", sampling_point_array[i])
+
+	return output
 
 
 def impulseResponseRootRaisedCosine(Fs, N_taps):
