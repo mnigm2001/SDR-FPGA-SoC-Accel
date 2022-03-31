@@ -16,7 +16,7 @@ import math
 import sys
 
 # use fmDemodArctan and fmPlotPSD
-from fmSupportLib import fmDemodArctan, fmPlotPSD, compEffDemod, lpBlockFilter, convolveBlockResampleFIR, convolveBlockFastFIR, fmPll,bandPass, allPass, impulseResponseRootRaisedCosine, copyFrom, CDR
+from fmSupportLib import fmDemodArctan, fmPlotPSD, compEffDemod, lpBlockFilter, convolveBlockResampleFIR, convolveBlockFastFIR, fmPll,bandPass, allPass, impulseResponseRootRaisedCosine
 # for take-home add your functions
 from fmMonoBasic import impResponse
 
@@ -258,7 +258,7 @@ if __name__ == "__main__":
 
 		#	RDS PLL	XXFs? phase adjust?
 		rds_PLL, rds_PLL_Q, state_rds_pll = fmPll(rds_carrier_filt, 114e3, if_fs, state_rds_pll, ncoScale=0.5, \
-			phaseAdjust=(3*math.pi/8), normBandwidth=0.002)
+			phaseAdjust=(math.pi/4), normBandwidth=0.003)
 
 		#RDS Demodulation
 		#	Mixer
@@ -285,30 +285,17 @@ if __name__ == "__main__":
 		# Clock and Data Recovery
 		sampling_point_array = np.zeros(len(rds_RRC_out))
 		#sampling_point_array[0] = rds_RRC_out[14] 169
-		#for j in range(125, len(sampling_point_array), rds_SPS):
+		for i in range(125, len(sampling_point_array), rds_SPS):
 			#sampling_point_array[int(i/14)-1] = rds_RRC_out[i]
-		#	sampling_point_array[int((j-125)/rds_SPS)] = rds_RRC_out[j]
-		#	print("for j = ",j,"sampling_point_array[",int((j-125)/rds_SPS),"] = ", rds_RRC_out[j])
+			sampling_point_array[i] = rds_RRC_out[i]
 		# 125 11/95
 
 		sampling_point_array2 = np.zeros(len(rds_RRC_out))
 		#sampling_point_array[0] = rds_RRC_out[14] 169
-		start = 158
-		'''
-		size=0
-		for i in range(start, len(sampling_point_array2), rds_SPS):
+		for i in range(125, len(sampling_point_array2), rds_SPS):
 			#sampling_point_array[int(i/14)-1] = rds_RRC_out[i]
-			sampling_point_array[i] = rds_RRC_out[i]
 			sampling_point_array2[i] = rds_RRC_out2[i]
-			size += 1
-			print("for i = ",i,"sampling_point_array[",int((i-start)/rds_SPS),"] = ", rds_RRC_out[i])
-			print("for i = ",i,"sampling_point_arra2[",int((i-start)/rds_SPS),"] = ", rds_RRC_out2[i], "\n")
 
-		sampling_points = copyFrom(sampling_point_array, rds_SPS, start, size)
-		print("rds_rrc_out size = ", len(rds_RRC_out))
-		print("size =",size)
-		'''
-		samples = CDR(rds_RRC_out,start,rds_SPS)
 		# to save runtime select the range of blocks to log data
 		# this includes both saving binary files as well plotting PSD
 		# below we assume we want to plot for graphs for blocks 10 and 11
@@ -347,20 +334,17 @@ if __name__ == "__main__":
 			#plt.plot(audio_filt)
 			#plt.plot(PLL)
 
-			ax1.plot(rds_RRC_out, label = "After RRC")
-			ax1.plot(rds_resampler_out, label = "Before RRC")
-			ax1.plot(sampling_point_array, linestyle='-', label = "I_sampling_point")
-			ax1.legend(loc="upper right")
+			ax1.plot(rds_RRC_out)
+			ax1.plot(rds_resampler_out)
+			ax1.plot(sampling_point_array, linestyle='-')
 			ax1.set_xlim([-10, 1000])
 
-			ax2.plot(rds_RRC_out, label="I_sampling points")
-			ax2.plot(rds_RRC_out2, label="Q_sampling points")
-			ax2.legend(loc="upper right")
+			ax2.plot(rds_RRC_out)
+			ax2.plot(rds_RRC_out2)
 			ax2.set_xlim([-10, 1000])
 
 			ax_fig2.scatter(sampling_point_array, sampling_point_array2, s=10)
-			ax_fig2.set_ylim([-1.25, 1.25])
-
+			#ax_fig2.scatter(sampling_point_array, sampling_point_array2, s=10)
 			break
 			#fig.savefig("../data/rds" + str(block_count) + ".png")
 
