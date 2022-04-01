@@ -30,72 +30,136 @@ TO DO:
 
 '''
 
-def CDR(input1, start, rds_SPS):
-
-	#store sampling points from input
-
-
-	start_init =100
-	MAX_start_limit = 400
-	break_limit = 5
-	break_count = 0
-	irreruglar_pairs = np.zeros(2) #0: value from last block, 1:irreruglar_pair
+def CDR(input1, rds_SPS, to_pass_on_state, block_count):
+	pair = to_pass_on_state[0]#0: value from last block, 1:sampling point from current block
+	start = to_pass_on_state[1]
+	prev_size = to_pass_on_state[2]
+	output = np.array([])
+	#MAX_start_limit = 200
+	#break_limit = 5
+	#break_count = 0
+	#pair = np.zeros(2)
 	unpaired = True
 	limit = 0.3
-	print("START VALUE =",start_init)
-	while(start_init < MAX_start_limit):
-		start = start_init
-		break_count = 0
-		while(unpaired and break_count<break_limit):
-			sampling_point_array = np.zeros(len(input1))
-			size=0
-			for i in range(start, len(sampling_point_array), rds_SPS):
+	print("START VALUE =",start)
+	while(unpaired):
+		#store sampling points from input
+		sampling_point_array = np.zeros(len(input1))
+		size=0
+		for i in range(start, len(sampling_point_array), rds_SPS):
+			#Pairs last sampling point of prev block with first sampling point
+			if((i == start) and (start == to_pass_on_state[1]) and (prev_size%2 == 1)):
+				pair[1] = input1[i]
+				bit = symbolToBit(pair)
+				#output = np.concatenate((output, bit))
+				output = np.append(output,bit)
+				#shift to the left to prepare for next input
+				pair[0] = pair[1]
+
+			#Takes care of 3 consecutive H's or L's
+			if((i>= start + 2*rds_SPS) and (sampling_point_array[i-2*rds_SPS]>0) and (sampling_point_array[i-1*rds_SPS]>0) \
+				and (input1[i]>0)):
+				#print("INV High ",end='\t' )
+				sampling_point_array[i] = -1*input1[i]
+			elif((i>= start + 2*rds_SPS) and (sampling_point_array[i-2*rds_SPS]<0) and (sampling_point_array[i-1*rds_SPS]<0) \
+				and (input1[i]<0)):
+				#print("INV Low ",end='\t' )
+				sampling_point_array[i] = -1*input1[i]
+			else:
 				sampling_point_array[i] = input1[i]
-				size += 1
 
-			#Removing zeros
-			print("______________START VALUE =", start, end='_______________\n')
-			print("break count = ", break_count)
-			samples = copyFrom(sampling_point_array, rds_SPS, start, size)
-			print("passed copy from")
+			size += 1
 
-			for i in range(0,len(samples), 2):
-				if((i+1)<len(samples)):
-					#print("PASSED OUT OF BOUNDS")
-					if((samples[i] < 0 and samples[i+1] < 0) or (samples[i] > 0 and samples[i+1] > 0)):
-						print("i = ", i, "samples[i] = ", samples[i], "samples[i+1] = ", samples[i+1])
-						print("------irregular pair detected------")
-						#checks the limit condition
-						if(abs(samples[i]) < 0.3 or abs(samples[i+1]) < 0.3):
-							if(abs(samples[i]) < 0.3):
-								samples[i] = -1*samples[i]
-								print("dealt with by inverting input[",i,"]")
-							elif(abs(samples[i+1]) < 0.3):
-								samples[i+1] = -1*samples[i+1]
-								print("dealt with by inverting input[",i+1,"]")
-						#changes starting position
-						else:
-							start = start + rds_SPS
-							print("could not invert either samples, restarting from sample ", start, "..")
-							break_count += 1
-							unpaired = True
-							break
+		print("size =", size)
+		print("___________________START VALUE =",start, "__________________\n")
+		#Removing zeros
+		samples = copyFrom(sampling_point_array, rds_SPS, start, size)
+		#print("passed copy from")
+
+		for i in range(0,len(samples), 2):
+			if((i+1)<len(samples)):
+				#print("passed out of bounds")
+				if((samples[i]<0 and samples[i+1]<0)or(samples[i]>0 and samples[i+1]>0)):
+					print("irregular pair detected")
+					#checks the limit condition
+					if(abs(samples[i])<limit or abs(samples[i+1])<limit):
+						if(abs(samples[i])<limit):
+							samples[i] = -1*samples[i]
+							print("dealt with by inverting input[",i,"]")
+						elif(abs(samples[i+1])<limit):
+							samples[i+1] = -1*samples[i+1]
+							print("dealt with by inverting input[",i+1,"]")
+					#changes starting position
 					else:
-						#print("UNPAIRED == FALSE")
-						unpaired = False
-
-		print("break_count = ", break_count)
-		if(break_count == break_limit):
-			print("EXCEEDED BREAK LIMIT")
-			start_init += 2
-			print("start_init = ", start_init)
-		else:
-			break
-
+						start = start + rds_SPS
+						print("could not invert either samples, restarting from sample ", start, "..")
+						if(block_count != 0):
+							pair[1] = samples[0]
+							bit = symbolToBit(pair)
+							print("pairing ", pair[0], "with ", pair[1], "...")
+							print("output bit = ", bit, "\n")
+							#output = np.concatenate((output, bit))
+							output = np.append(output,bit)
+							pair[0] = pair[1]
+						#break_count += 1
+						unpaired = True
+						break
+				else:
+					#print("paired=false")
+					unpaired = False
 
 	print("No irregular pairs found")
+	print("size =", size)
 	print(samples)
-	return samples
+
+	#Stores the last sampling point of current block
+	pair[0] = samples[-1]
+	to_pass_on_state[0] = pair
+	#Computes the starting point of next block
+	last_index = ((size-1)*rds_SPS) + start
+	print("last_index = ", last_index)
+	next_start = rds_SPS - (len(input1) - last_index)
+	print("next_start = ", next_start)
+	to_pass_on_state[1] = next_start
+	#store current size for next block pairing
+	to_pass_on_state[2] = size
+	#Updates final manchestered_data
+	manchestered_data = manchestering(samples)
+	print("manchestered_data = ", manchestered_data)
+	output = np.concatenate((output, manchestered_data))
+	print("Output = ")
+
+	return output, to_pass_on_state
+
+def manchestering(input1):
+	manchestered_data = np.zeros(int(len(input1)/2))
+	#manchestered_data = np.array([])
+	last_bit = np.zeros(2)
+	last_bit[0] = input1[-1]
+
+	for i in range(0, len(input1), 2):
+		if((i+1)<len(input1)):
+			if((input1[i]<0) and (input1[i+1]>0)):
+				print("input[",i,"] = ", input1[i], "and input[",i+1,"] = ", input1[i+1]," ADDING ZERO")
+				#output = np.concatenate((output, 0))
+				manchestered_data[int(i/2)] = 0
+			elif((input1[i]>0) and (input1[i+1]<0)):
+				#output = np.concatenate((output, 1))
+				print("input[",i,"] = ", input1[i], "and input[",i+1,"] = ", input1[i+1]," ADDING ONE")
+				manchestered_data[int(i/2)] = 1
+	print("manchestered_data size = ", len(manchestered_data))
+	return manchestered_data
+
+def symbolToBit(pair):
+	bit = 0
+	#In the case of LH or LL
+	if(pair[0] < 0):
+		bit = 0
+	#In the case of HL or HH
+	elif(pair[0] > 0):
+		bit = 1
+
+	return bit
 
 def copyFrom(sampling_point_array, rds_SPS, start, size):
 	output = np.zeros(size)

@@ -16,7 +16,7 @@ import math
 import sys
 
 # use fmDemodArctan and fmPlotPSD
-from fmSupportLib import fmDemodArctan, fmPlotPSD, compEffDemod, lpBlockFilter, convolveBlockResampleFIR, convolveBlockFastFIR, fmPll,bandPass, allPass, impulseResponseRootRaisedCosine
+from fmSupportLib import fmDemodArctan, fmPlotPSD, compEffDemod, lpBlockFilter, convolveBlockResampleFIR, convolveBlockFastFIR, fmPll,bandPass, allPass, impulseResponseRootRaisedCosine, CDR, copyFrom
 # for take-home add your functions
 from fmMonoBasic import impResponse
 
@@ -115,7 +115,7 @@ if __name__ == "__main__":
 	rds_taps = 151
 	# read the raw IQ data from the recorded file
 	# IQ data is assumed to be in 8-bits unsigned (and interleaved)
-	in_fname = "../data/lab3_iq_samples/samples0.raw"
+	in_fname = "../data/lab3_iq_samples/samples1.raw"
 	raw_data = np.fromfile(in_fname, dtype='uint8')
 	print("Read raw RF data from \"" + in_fname + "\" in unsigned 8-bit format")
 	# IQ data is normalized between -1 and +1 in 32-bit float format
@@ -258,7 +258,7 @@ if __name__ == "__main__":
 
 		#	RDS PLL	XXFs? phase adjust?
 		rds_PLL, rds_PLL_Q, state_rds_pll = fmPll(rds_carrier_filt, 114e3, if_fs, state_rds_pll, ncoScale=0.5, \
-			phaseAdjust=(math.pi/4), normBandwidth=0.003)
+			phaseAdjust=(3*math.pi/8), normBandwidth=0.002)
 
 		#RDS Demodulation
 		#	Mixer
@@ -281,20 +281,28 @@ if __name__ == "__main__":
 			state_rds_resampler2, rds_decim, rds_upsamp)
 		rds_RRC_out2, state_rds_RRC2 = signal.lfilter(rds_RRC_coeff, 1.0, rds_resampler_out2, zi=state_rds_RRC2)
 
+		pair = np.zeros(2)
+		#manchestered_data = np.array([])
+		prev_size = 0
+		start_init = 158
+		to_pass_on_state = [pair, start_init, prev_size]
+		print("next_start = ", to_pass_on_state[1])
+		print("irreruglar_pairs = ", to_pass_on_state[0])
 
 		# Clock and Data Recovery
 		sampling_point_array = np.zeros(len(rds_RRC_out))
+		sampling_point_array2 = np.zeros(len(rds_RRC_out2))
 		#sampling_point_array[0] = rds_RRC_out[14] 169
-		for i in range(125, len(sampling_point_array), rds_SPS):
+		for i in range(start_init, len(sampling_point_array), rds_SPS):
 			#sampling_point_array[int(i/14)-1] = rds_RRC_out[i]
 			sampling_point_array[i] = rds_RRC_out[i]
-		# 125 11/95
-
-		sampling_point_array2 = np.zeros(len(rds_RRC_out))
-		#sampling_point_array[0] = rds_RRC_out[14] 169
-		for i in range(125, len(sampling_point_array2), rds_SPS):
-			#sampling_point_array[int(i/14)-1] = rds_RRC_out[i]
 			sampling_point_array2[i] = rds_RRC_out2[i]
+			print("for i = ",i,"sampling_point_array[",int((i-start_init)/rds_SPS),"] = ", rds_RRC_out[i])
+			print("for i = ",i,"sampling_point_arra2[",int((i-start_init)/rds_SPS),"] = ", rds_RRC_out2[i], "\n")
+		# 125 11/95
+		print("rds_rrc_out size = ", len(rds_RRC_out))
+		samples, to_pass_on_state = CDR(rds_RRC_out, rds_SPS, to_pass_on_state, block_count)
+
 
 		# to save runtime select the range of blocks to log data
 		# this includes both saving binary files as well plotting PSD
@@ -344,6 +352,7 @@ if __name__ == "__main__":
 			ax2.set_xlim([-10, 1000])
 
 			ax_fig2.scatter(sampling_point_array, sampling_point_array2, s=10)
+			ax_fig2.set_ylim([-1.25,1.25])
 			#ax_fig2.scatter(sampling_point_array, sampling_point_array2, s=10)
 			break
 			#fig.savefig("../data/rds" + str(block_count) + ".png")
@@ -372,5 +381,5 @@ if __name__ == "__main__":
 	wavfile.write(out_fname, int(audio_Fs), np.int16((audio_data/2)*32767))
 	print("Written audio samples to \"" + out_fname + "\" in signed 16-bit format")
 
-	# uncomment assuming you wish to show some plots
-	plt.show()
+	#uncomment assuming you wish to show some plots
+	#plt.show()
