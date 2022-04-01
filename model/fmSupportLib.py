@@ -63,19 +63,19 @@ def framesync(input1):
 	while flag==0:
 		s=np.matmul(input1[n:26+n],h)
 		print(s)
-		if (s==[1,1,1,1,0,1,1,0,0,0]).any():
+		if (s==[1,1,1,1,0,1,1,0,0,0]).all():
 			flag==1
 			n+=26
 			block='A'
-		else if (s==[1,1,1,1,0,1,0,1,0,0]).any():
+		else if (s==[1,1,1,1,0,1,0,1,0,0]).all():
 			flag==1
 			n+=26
 			block='B'
-        else if (s==[1,0,0,1,0,1,1,1,0,0]).any():
+        else if (s==[1,0,0,1,0,1,1,1,0,0]).all():
 			flag==1
 			n+=26
 			block='C'
-        else if (s==[1,0,0,1,0,1,1,0,0,0]).any():
+        else if (s==[1,0,0,1,0,1,1,0,0,0]).all():
 			flag==1
 			n+=26
 			block='D'
