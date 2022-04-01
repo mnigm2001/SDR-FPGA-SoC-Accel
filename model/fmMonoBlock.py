@@ -16,7 +16,7 @@ import math
 import sys
 
 # use fmDemodArctan and fmPlotPSD
-from fmSupportLib import fmDemodArctan, fmPlotPSD, compEffDemod, lpBlockFilter, convolveBlockResampleFIR, convolveBlockFastFIR, fmPll,bandPass, allPass, impulseResponseRootRaisedCosine
+from fmSupportLib import fmDemodArctan, fmPlotPSD, compEffDemod, lpBlockFilter, convolveBlockResampleFIR, convolveBlockFastFIR, fmPll,bandPass, allPass, impulseResponseRootRaisedCosine, framesync
 # for take-home add your functions
 from fmMonoBasic import impResponse
 
@@ -50,19 +50,19 @@ if __name__ == "__main__":
 	#Mode assignment
 	mode = 0
 
-	if (int(sys.argv[1]) > 0):
-		mode = int(sys.argv[1])
-		if (mode == 1):
-			print("Operating in mode 1")
-		elif (mode == 2):
-			print("Operating in mode 2")
-		elif (mode == 3):
-			print("Operating in mode 3")
-		else:
-			print("mode is value from 0 to 3")
-			exit(0)
-	else:
-		print("Operating in default mode 0")
+#	if (int(sys.argv[1]) > 0):
+#		mode = int(sys.argv[1])
+#		if (mode == 1):
+#			print("Operating in mode 1")
+#		elif (mode == 2):
+#			print("Operating in mode 2")
+#		elif (mode == 3):
+#			print("Operating in mode 3")
+#		else:
+#			print("mode is value from 0 to 3")
+#			exit(0)
+#	else:
+#		print("Operating in default mode 0")
 
 
 	print ("mode = " + str(mode))
@@ -115,7 +115,7 @@ if __name__ == "__main__":
 	rds_taps = 151
 	# read the raw IQ data from the recorded file
 	# IQ data is assumed to be in 8-bits unsigned (and interleaved)
-	in_fname = "../data/lab3_iq_samples/samples0.raw"
+	in_fname = "../data/samples0.raw"
 	raw_data = np.fromfile(in_fname, dtype='uint8')
 	print("Read raw RF data from \"" + in_fname + "\" in unsigned 8-bit format")
 	# IQ data is normalized between -1 and +1 in 32-bit float format
@@ -258,7 +258,7 @@ if __name__ == "__main__":
 
 		#	RDS PLL	XXFs? phase adjust?
 		rds_PLL, rds_PLL_Q, state_rds_pll = fmPll(rds_carrier_filt, 114e3, if_fs, state_rds_pll, ncoScale=0.5, \
-			phaseAdjust=(math.pi/4), normBandwidth=0.003)
+			phaseAdjust=(math.pi*3/8), normBandwidth=0.005)
 
 		#RDS Demodulation
 		#	Mixer
@@ -285,20 +285,23 @@ if __name__ == "__main__":
 		# Clock and Data Recovery
 		sampling_point_array = np.zeros(len(rds_RRC_out))
 		#sampling_point_array[0] = rds_RRC_out[14] 169
-		for i in range(125, len(sampling_point_array), rds_SPS):
+		for i in range(106, len(sampling_point_array), rds_SPS):
 			#sampling_point_array[int(i/14)-1] = rds_RRC_out[i]
 			sampling_point_array[i] = rds_RRC_out[i]
 		# 125 11/95
 
 		sampling_point_array2 = np.zeros(len(rds_RRC_out))
 		#sampling_point_array[0] = rds_RRC_out[14] 169
-		for i in range(125, len(sampling_point_array2), rds_SPS):
+		for i in range(106, len(sampling_point_array2), rds_SPS):
 			#sampling_point_array[int(i/14)-1] = rds_RRC_out[i]
 			sampling_point_array2[i] = rds_RRC_out2[i]
 
 		# to save runtime select the range of blocks to log data
 		# this includes both saving binary files as well plotting PSD
 		# below we assume we want to plot for graphs for blocks 10 and 11
+		
+		#frame sync
+		framesync(sampling_point_array)
 
 		if block_count >= 0 and block_count < 1:
 
