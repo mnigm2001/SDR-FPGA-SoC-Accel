@@ -20,45 +20,80 @@ audio_taps = 151			# change as you see fit
 
 il_vs_th = 0
 
+def diff_decod(manch_data):
+	diff_data = np.empty(len(manch_data))
+	diff_data[0] = manch_data[0]
+	for i in range(1, len(manch_data)):
+		if(manch_data[i] != manch_data[i-1]):
+			diff_data[i] = 1
+		elif(manch_data[i] == manch_data[i-1]):
+			diff_data[i] = 0
+	return diff_data
+
+#mult is AND, addition is XOR
+def matrixMult(decoded_data, parity_matrix):
+	output = np.empty(10)
+	temp_mat = np.empty(len(parity_matrix))
+	for k in range(0, len(output)):
+		ones_count = 0
+		for i in range(0, len(temp_mat)):
+			print("i = ", i, " k = ", k, end='\t')
+			temp_mat[i] = decoded_data[i]*parity_matrix[i][k]
+			print(" temp_mat[i] = ", temp_mat[i], " decoded_data[i] = ", decoded_data[i], " parity_matrix[i][k] =", \
+				parity_matrix[i][k])
+			if(temp_mat[i] == 1):
+				ones_count += 1
+		print("ones_count = ", ones_count)
+		if(ones_count%2 == 1):
+			output[k] = 1
+		else:
+			output[k] = 0
+
+	return output
+
+
 if __name__ == "__main__":
 
-	'''
-	# read the raw IQ data from the recorded file
-	# IQ data is assumed to be in 8-bits unsigned (and interleaved)
-	in_fname = "../data/lab3_iq_samples/samples0.raw"
-	raw_data = np.fromfile(in_fname, dtype='uint8')
-	print(raw_data)
-	print("Read raw RF data from \"" + in_fname + "\" in unsigned 8-bit format")
-	# IQ data is normalized between -1 and +1 in 32-bit float format
-	iq_data = (np.float32(raw_data) - 128.0)/128.0
-	print(iq_data)
-	print("Reformatted raw RF data to 32-bit float format (" + str(iq_data.size * iq_data.itemsize) + " bytes)")
+	#manch_data = np.array([0, 1, 0, 1, 0 ,1, 0, 0, 1, 1])
+	#diff_data = diff_decod(manch_data)
+	#print("manch_data = ", manch_data)
+	#print("diff_data = ", diff_data)
 
-	# coefficients for the front-end low-pass filter
-	rf_coeff = signal.firwin(rf_taps, rf_Fc/(rf_Fs/2), window=('hann'))
+	h = np.array([[1,0,0,0,0,0,0,0,0,0],
+	[0,1,0,0,0,0,0,0,0,0],
+	[0,0,1,0,0,0,0,0,0,0],
+	[0,0,0,1,0,0,0,0,0,0],
+	[0,0,0,0,1,0,0,0,0,0],
+	[0,0,0,0,0,1,0,0,0,0],
+	[0,0,0,0,0,0,1,0,0,0],
+	[0,0,0,0,0,0,0,1,0,0],
+	[0,0,0,0,0,0,0,0,1,0],
+	[0,0,0,0,0,0,0,0,0,1],
+	[1,0,1,1,0,1,1,1,0,0],
+	[0,1,0,1,1,0,1,1,1,0],
+	[0,0,1,0,1,1,0,1,1,1],
+	[1,0,1,0,0,0,0,1,1,1],
+	[1,1,1,0,0,1,1,1,1,1],
+	[1,1,0,0,0,1,0,0,1,1],
+	[1,1,0,1,0,1,0,1,0,1],
+	[1,1,0,1,1,1,0,1,1,0],
+	[0,1,1,0,1,1,1,0,1,1],
+	[1,0,0,0,0,0,0,0,0,1],
+	[1,1,1,1,0,1,1,1,0,0],
+	[0,1,1,1,1,0,1,1,1,0],
+	[0,0,1,1,1,1,0,1,1,1],
+	[1,0,1,0,1,0,0,1,1,1],
+	[1,1,1,0,0,0,1,1,1,1],
+	[1,1,0,0,0,1,1,0,1,1]])
 
-	# filter to extract the FM channel (I samples are even, Q samples are odd)
-	i_filt = signal.lfilter(rf_coeff, 1.0, iq_data[0::2])
-	q_filt = signal.lfilter(rf_coeff, 1.0, iq_data[1::2])
+	data = np.array([1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1])
+	data2 = np.zeros(26)
+	data3 = np.array([0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,1,1,0,0,0])
+	dataC = np.array([0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,1,0,1,0,0,0])
+	datatest = np.array([1, 0, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 1, 0, 1, 1, 0, 1, 0, 1, 1, 1, 0, 1, 0, 1])
+	 [0. 1. 1. 0. 1. 1. 1. 1. 0. 1.]
 
-	# # downsample the FM channel
-	# i_ds = i_filt[::rf_decim]
-	# q_ds = q_filt[::rf_decim]
-	#
-	# # set up the subfigures for plotting
-	# subfig_height = np.array([0.8, 2, 1.6]) # relative heights of the subfigures
-	# plt.rc('figure', figsize=(7.5, 7.5))	# the size of the entire figure
-	# fig, (ax0, ax1, ax2) = plt.subplots(nrows=3, gridspec_kw={'height_ratios': subfig_height})
-	# fig.subplots_adjust(hspace = .6)
-	#
-	# # FM demodulator (check the library)
-	# fm_demod, dummy = fmDemodArctan(i_ds, q_ds)
-	# # we use a dummy because there is no state for this single-pass model
-	#
-	# # PSD after FM demodulation
-	# fmPlotPSD(ax0, fm_demod, (rf_Fs/rf_decim)/1e3, subfig_height[0],\
-	#  		'Demodulated FM (full recording)')'''
-
-	vec = [1.0,2.0,3.0,4.0,5.0,6.0,7.0,8.0,9.0,10.0]
-	vec2 = vec[::3]
-	print(vec2)
+	print("h = ", h)
+	print(len(data3))
+	output = matrixMult(datatest, h)
+	print("output = ", output)

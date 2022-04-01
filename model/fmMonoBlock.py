@@ -16,7 +16,8 @@ import math
 import sys
 
 # use fmDemodArctan and fmPlotPSD
-from fmSupportLib import fmDemodArctan, fmPlotPSD, compEffDemod, lpBlockFilter, convolveBlockResampleFIR, convolveBlockFastFIR, fmPll,bandPass, allPass, impulseResponseRootRaisedCosine, CDR, copyFrom
+#from fmSupportLib import fmDemodArctan, fmPlotPSD, compEffDemod, lpBlockFilter, convolveBlockResampleFIR, convolveBlockFastFIR, fmPll,bandPass, allPass, impulseResponseRootRaisedCosine, CDR, copyFrom
+from fmSupportLib import *
 # for take-home add your functions
 from fmMonoBasic import impResponse
 
@@ -115,7 +116,7 @@ if __name__ == "__main__":
 	rds_taps = 151
 	# read the raw IQ data from the recorded file
 	# IQ data is assumed to be in 8-bits unsigned (and interleaved)
-	in_fname = "../data/lab3_iq_samples/samples1.raw"
+	in_fname = "../data/lab3_iq_samples/samples8.raw"
 	raw_data = np.fromfile(in_fname, dtype='uint8')
 	print("Read raw RF data from \"" + in_fname + "\" in unsigned 8-bit format")
 	# IQ data is normalized between -1 and +1 in 32-bit float format
@@ -207,6 +208,8 @@ if __name__ == "__main__":
 	test_block = 10
 	block_count = 0
 
+	decoded_data = np.array([])
+
 	# if the number of samples in the last block is less than the block size
 	# it is fine to ignore the last few samples from the raw IQ file
 	while (block_count+1)*block_size < len(iq_data):
@@ -286,8 +289,8 @@ if __name__ == "__main__":
 		prev_size = 0
 		start_init = 158
 		to_pass_on_state = [pair, start_init, prev_size]
-		print("next_start = ", to_pass_on_state[1])
-		print("irreruglar_pairs = ", to_pass_on_state[0])
+		#print("next_start = ", to_pass_on_state[1])
+		#print("irreruglar_pairs = ", to_pass_on_state[0])
 
 		# Clock and Data Recovery
 		sampling_point_array = np.zeros(len(rds_RRC_out))
@@ -297,14 +300,43 @@ if __name__ == "__main__":
 			#sampling_point_array[int(i/14)-1] = rds_RRC_out[i]
 			sampling_point_array[i] = rds_RRC_out[i]
 			sampling_point_array2[i] = rds_RRC_out2[i]
-			print("for i = ",i,"sampling_point_array[",int((i-start_init)/rds_SPS),"] = ", rds_RRC_out[i])
-			print("for i = ",i,"sampling_point_arra2[",int((i-start_init)/rds_SPS),"] = ", rds_RRC_out2[i], "\n")
-		# 125 11/95
-		print("rds_rrc_out size = ", len(rds_RRC_out))
+			#print("for i = ",i,"sampling_point_array[",int((i-start_init)/rds_SPS),"] = ", rds_RRC_out[i])
+			#print("for i = ",i,"sampling_point_arra2[",int((i-start_init)/rds_SPS),"] = ", rds_RRC_out2[i], "\n")
+
+
+		#print("rds_rrc_out size = ", len(rds_RRC_out))
 		samples, to_pass_on_state = CDR(rds_RRC_out, rds_SPS, to_pass_on_state, block_count)
+		#print(" samples = ", samples)
+		diff_decod = diff_decoding(samples)
+		#print("diff_decod = ", diff_decod, "\nlen = ", len(diff_decod) )
+		decoded_data = np.concatenate((decoded_data, diff_decod))
+		#print("samples = ", samples)
+		#print("samples size = ", len(samples))
+		#print("decod = ", diff_decod)
+		#sync_input = decoded_data[:26]
+		#print("sync_input = ", sync_input)
+		#print("sync input len = ", len(sync_input))
+
+		print("decoded_data = ", decoded_data)
+		#framesync(diff_decod)
+		offset_type, state_rds_frame =  framesync(decoded_data)
+		decoded_data = decoded_data[state_rds_frame:]
+		print("decoded_data AFTER STATE = ", decoded_data)
+		print("length after = ", len(decoded_data))
 
 
-		if block_count >= 0 and block_count < 1:
+		#print("decoded_data before = ", decoded_data)
+		#decoded_data = decoded_data[26:]
+		#print("decoded_data = ", decoded_data)
+		#print("size = ", len(decoded_data))
+
+
+
+		#Print Entire Sample Array
+		#np.set_printoptions(threshold=sys.maxsize)
+		#print("sampling_point_array = ", sampling_point_array )
+
+		if block_count >= 20 and block_count < 21:
 
 			# plot PSD of selected block after FM demodulation
 			ax0.clear()
@@ -333,4 +365,4 @@ if __name__ == "__main__":
 		block_count += 1
 
 	#uncomment assuming you wish to show some plots
-	#plt.show()
+	plt.show()
