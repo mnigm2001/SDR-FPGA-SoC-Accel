@@ -304,16 +304,7 @@ if __name__ == "__main__":
 		samples, to_pass_on_state = CDR(rds_RRC_out, rds_SPS, to_pass_on_state, block_count)
 
 
-		# to save runtime select the range of blocks to log data
-		# this includes both saving binary files as well plotting PSD
-		# below we assume we want to plot for graphs for blocks 10 and 11
-
 		if block_count >= 0 and block_count < 1:
-
-			#print("fm_demod size= ", len(fm_demod), end='\n')
-			#print("audio_filt size= ", len(audio_filt), end='\n')
-			#print("audio_data size= ", len(audio_data), end='\n')
-			#print("audio_data = ", audio_data[0:30], end='\n')
 
 			# plot PSD of selected block after FM demodulation
 			ax0.clear()
@@ -323,24 +314,6 @@ if __name__ == "__main__":
 			fm_demod_fname = "../data/fm_demod_" + str(block_count) + ".bin"
 			# create binary file where each sample is a 32-bit float
 			fm_demod.astype('float32').tofile(fm_demod_fname)
-
-			#
-			#fmPlotPSD(ax1, stereo_filt, (rf_Fs/rf_decim)/1e3, subfig_height[1], 'Stereo Data')
-			#fmPlotPSD(ax1, carrier_filt, (rf_Fs/rf_decim)/1e3, subfig_height[1], 'Stereo Data')
-
-			# plot PSD of selected block after downsampling mono audio
-			#fmPlotPSD(ax2, audio_filt, audio_Fs/1e3, subfig_height[2], 'Downsampled Mono Audio')
-			#fmPlotPSD(ax2, stereo_final, audio_Fs/1e3, subfig_height[2], 'Downsampled Mono Audio')
-			#fmPlotPSD(ax2, audio_dataL, audio_Fs/1e3, subfig_height[2], 'Downsampled Mono Audio')
-
-			# save figure to file
-			#fmPlotPSD(ax2, mixer, (rf_Fs/rf_decim)/1e3, subfig_height[1], 'Stereo Data')
-			#fmPlotPSD(ax2, stereo_final,(rf_Fs/rf_decim)/1e3, subfig_height[1], 'Stereo Data')
-			#fmPlotPSD(ax2, PLL, (rf_Fs/rf_decim)/1e3, subfig_height[1], 'Stereo Data')
-
-			#plt.plot(stereo_final)
-			#plt.plot(audio_filt)
-			#plt.plot(PLL)
 
 			ax1.plot(rds_RRC_out)
 			ax1.plot(rds_resampler_out)
@@ -358,28 +331,6 @@ if __name__ == "__main__":
 			#fig.savefig("../data/rds" + str(block_count) + ".png")
 
 		block_count += 1
-
-	#concatenate both left and right channels
-	audio_data = np.zeros(len(audio_data_left)+len(audio_data_right))
-	print("audio_data size = ", len(audio_data), end='\n')
-
-	for i in range(0,len(audio_data_left)-1):
-		audio_data[2*i] = audio_data_left[i]
-		audio_data[2*i+1] = audio_data_right[i]
-
-
-	# write audio data to file
-	out_fname = "../data/fmLeftMode2.wav"
-	wavfile.write(out_fname, int(audio_Fs), np.int16((audio_data_left/2)*32767))
-	print("Written audio samples to \"" + out_fname + "\" in signed 16-bit format")
-
-	out_fname = "../data/fmRightMode2_2.wav"
-	wavfile.write(out_fname, int(audio_Fs), np.int16((audio_data_right/2)*32767))
-	print("Written audio samples to \"" + out_fname + "\" in signed 16-bit format")
-
-	out_fname = "../data/fmRecombined.wav"
-	wavfile.write(out_fname, int(audio_Fs), np.int16((audio_data/2)*32767))
-	print("Written audio samples to \"" + out_fname + "\" in signed 16-bit format")
 
 	#uncomment assuming you wish to show some plots
 	#plt.show()
