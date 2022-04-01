@@ -55,6 +55,10 @@ def CDR(input1, rds_SPS, to_pass_on_state, block_count):
 				output = np.append(output,bit)
 				#shift to the left to prepare for next input
 				pair[0] = pair[1]
+				#Adjusts the start sampling point
+				start = start + rds_SPS
+				continue
+
 
 			#Takes care of 3 consecutive H's or L's
 			if((i>= start + 2*rds_SPS) and (sampling_point_array[i-2*rds_SPS]>0) and (sampling_point_array[i-1*rds_SPS]>0) \
