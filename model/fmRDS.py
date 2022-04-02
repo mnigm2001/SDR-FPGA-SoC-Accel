@@ -15,28 +15,12 @@ import numpy as np
 import math
 import sys
 
-# use fmDemodArctan and fmPlotPSD
-#from fmSupportLib import fmDemodArctan, fmPlotPSD, compEffDemod, lpBlockFilter, convolveBlockResampleFIR, convolveBlockFastFIR, fmPll,bandPass, allPass, impulseResponseRootRaisedCosine, CDR, copyFrom
+
 from fmSupportLib import *
-# for take-home add your functions
 from fmMonoBasic import impResponse
 
-#rf_Fs = 2.4e6
-#rf_Fc = 100e3
-#rf_taps = 151
-#rf_decim = 10
-
-#audio_Fs = 48e3
-#audio_decim = 5
-# add other settings for audio, like filter taps, ...
-#audio_taps = 101
-#audio_Fc = 16e3
-
 # flag that keeps track if your code is running for
-# in-lab (il_vs_th = 0) vs takehome (il_vs_th = 1)
 il_vs_th = 1
-
-
 
 if __name__ == "__main__":
 

@@ -10,26 +10,6 @@
 import numpy as np
 import math, cmath
 
-'''
-def CDR(rds_RRC_out, rds_SPS):
-	start = 158
-	sampling_point_array = np.zeros(len(rds_RRC_out))
-	for i in range(start, len(sampling_point_array), rds_SPS):
-		#sampling_point_array[int(i/14)-1] = rds_RRC_out[i]
-		sampling_point_array[i] = rds_RRC_out[i]
-	input = np.zeros(90)
-	for i in range(0, len(input)):
-		input[i] = sampling_point_array[int((i-start)/rds_SPS)]
-
-	return output, state
-'''
-'''
-TO DO:
-- shrink the input
-- deal with the irregular start sampling point if any
-
-'''
-
 # Galois Field Matrix Multiplication
 def matrixMult(decoded_data, parity_matrix):
 	output = np.empty(10)

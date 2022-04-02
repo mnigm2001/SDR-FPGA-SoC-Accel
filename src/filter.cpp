@@ -10,6 +10,7 @@ Ontario, Canada
 #include "filter.h"
 #include "iofunc.h"
 
+// All pass filter function
 void allPass(const std::vector<float> &input_block,std::vector<float> &state_block,std::vector<float> &output_block)
 {
 	std::vector<float> tmp;
@@ -27,7 +28,8 @@ void allPass(const std::vector<float> &input_block,std::vector<float> &state_blo
 	output_block=tmp;
 }
 
-void fmPLL(const std::vector<float> &PLLIn,std::vector<float> &ncoOut,std::vector<float> &state ,float freq, \
+// PLL function
+void fmPLL(const std::vector<float> &PLLIn, std::vector<float> &ncoOut,std::vector<float> &state ,float freq, \
 	float Fs, float ncoScale, float phaseAdjust, float normBandwidth)
 {
 	float Cp=2.666;
@@ -77,6 +79,7 @@ void fmPLL(const std::vector<float> &PLLIn,std::vector<float> &ncoOut,std::vecto
 	state[5]=trigOffset;
 }
 
+// THis function computes the bandpass filter coefficients
 void bandPass(float Fs, float Fb, float Fe, unsigned short int N_taps, std::vector<float> &coeff)
 {
 	coeff.clear(); coeff.resize(N_taps, 0.0);
