@@ -306,7 +306,8 @@ def impulseResponseRootRaisedCosine(Fs, N_taps):
 	# returns the RRC impulse response to be used by convolution
 	return impulseResponseRRC
 
-#
+
+#All pass filter to match phase delay for split streams
 def allPass(input_block, state_block):
     output_block= np.concatenate((state_block,input_block[:-len(state_block)]))
     state_block=input_block[-len(state_block):]
@@ -332,12 +333,6 @@ def fmPll(pllIn, freq, Fs, state, ncoScale = 2.0, phaseAdjust = 0.0, normBandwid
 	ncoOutQ = np.empty(len(pllIn)+1)
 
 	# initialize internal state
-	#integrator = 0.0
-	#phaseEst = 0.0
-	#feedbackI = 1.0
-	#feedbackQ = 0.0
-	#ncoOut[0] = 1.0
-	#trigOffset = 0
 	integrator = state[0]
 	phaseEst = state[1]
 	feedbackI = state[2]
@@ -365,11 +360,13 @@ def fmPll(pllIn, freq, Fs, state, ncoScale = 2.0, phaseAdjust = 0.0, normBandwid
 		# internal oscillator
 		trigOffset += 1
 		trigArg = 2*math.pi*(freq/Fs)*(trigOffset) + phaseEst
+        #I and Q for the real/imaginary parts of the oscillator
 		feedbackI = math.cos(trigArg)
 		feedbackQ = math.sin(trigArg)
 		ncoOut[k+1] = math.cos(trigArg*ncoScale + phaseAdjust)
 		ncoOutQ[k+1] = math.sin(trigArg*ncoScale + phaseAdjust)
 
+    #Store values for next state, the last ncoOut is stored for next block
 	stateout = [integrator, phaseEst, feedbackI, feedbackQ, ncoOut[-1], trigOffset, ncoOutQ[-1]]
 	# for stereo only the in-phase NCO component should be returned
 	# for block processing you should also return the state
@@ -377,7 +374,7 @@ def fmPll(pllIn, freq, Fs, state, ncoScale = 2.0, phaseAdjust = 0.0, normBandwid
 	# for RDS add also the quadrature NCO component to the output
 
 
-#Function to generate impulse response coefficients
+#Function to generate coeffcients for a bandpass filter of N_taps with Fb and Fe cutoffs (beginning and ending)
 def bandPass(N_taps,Fs, Fb,Fe):
 	coeff = np.zeros(N_taps)
 	Normcenter = ((Fe+Fb)/2)/(Fs/2)
@@ -407,6 +404,7 @@ def impResponse(N_taps,Fs, Fc):
 		coeff[i] = coeff[i]*(np.sin(i*np.pi/N_taps))**2
 	return coeff
 
+#Function to resample data through upsampling and downsampling
 def convolveBlockResampleFIR(x, h, state, audio_decim, audio_upsamp):
 	output_filt = np.zeros(int(len(x)*audio_upsamp/audio_decim))
 	#print("x size = ", len(x), " h size = ", len(h), " output_filt size = ", len(output_filt), end='\n')
@@ -427,6 +425,7 @@ def convolveBlockResampleFIR(x, h, state, audio_decim, audio_upsamp):
 
 	return output_filt, state
 
+#Function that performs convolution and downsamples by audio_decim
 def convolveBlockFastFIR(x, h, state, audio_decim):
 	#print("audio_decim =",audio_decim)
 	#print("x.size = ",len(x))
@@ -446,6 +445,8 @@ def convolveBlockFastFIR(x, h, state, audio_decim):
 		k+=1
 
 	return output_filt, state
+
+
 #Function to filter data in a single pass
 def lpFilter(h, x):
 	y = np.zeros(len(x)+len(h)-1)
