@@ -31,9 +31,7 @@ TO DO:
 '''
 
 # Galois Field Matrix Multiplication
-#mult is AND, addition is XOR
 def matrixMult(decoded_data, parity_matrix):
-	#print("decoded_data size = ", len(decoded_data))
 	output = np.empty(10)
 	temp_mat = np.empty(len(parity_matrix))
 	for k in range(0, len(output)):
@@ -48,8 +46,9 @@ def matrixMult(decoded_data, parity_matrix):
 			output[k] = 0
 	return output
 
-# Frame
+# Frame Synchronization of decoded data
 def framesync(diff_data):
+	# Parity Matrix
 	h=[[1,0,0,0,0,0,0,0,0,0],
 	[0,1,0,0,0,0,0,0,0,0],
 	[0,0,1,0,0,0,0,0,0,0],
@@ -79,74 +78,55 @@ def framesync(diff_data):
 
 	n=0
 	offset_type = " "
-
 	while (n<len(diff_data)-26):
+		# Compute the Galois Field Matrix Multiplication of the decoded data and the parity matrix
 		s = matrixMult(diff_data[n:26+n], h)
-		#print("n = ", n, end='\t')
+		# Check for Syndrome words
 		if (s==[1,1,1,1,0,1,1,0,0,0]).all():
-			print("n = ", n)
-			print(" BLOCK A AQUIRED")
-			print("diff_data[n:26+n] = ", diff_data[n:26+n])
-			print("s = ", s)
 			offset_type = 'A'
+			# If the remaining data cannot accomidate another syndrome word, break
 			if(len(diff_data)-(n+26) < 26):
 				break
 			n+=26
-
 		elif ( s == [1,1,1,1,0,1,0,1,0,0]).all():
-			print("n = ", n)
-			print(" BLOCK B AQUIRED")
-			print("diff_data[n:26+n] = ", diff_data[n:26+n])
-			print("s = ", s)
 			offset_type = 'B'
 			if(len(diff_data)-(n+26) < 26):
 				break
 			n+=26
-
-			break
 		elif (s==[1,0,0,1,0,1,1,1,0,0]).all():
-			print("n = ", n)
-			print(" BLOCK C AQUIRED")
-			print("diff_data[n:26+n] = ", diff_data[n:26+n])
-			print("s = ", s)
 			offset_type = 'C'
 			if(len(diff_data)-(n+26) < 26):
 				break
 			n+=26
-
+		elif(s == [1,1,1,1,0,0,1,1,0,0]).all():
+			offset_type = 'C_apos'
+			if(len(diff_data)-(n+26) < 26):
+				break
+			n+=26
 		elif (s==[1,0,0,1,0,1,1,0,0,0]).all():
-			print("n = ", n)
-			print(" BLOCK D AQUIRED")
-			print("diff_data[n:26+n] = ", diff_data[n:26+n])
-			print("s = ", s)
 			offset_type = 'D'
 			if(len(diff_data)-(n+26) < 26):
 				break
 			n+=26
-
 		else:
 			n+=1
 
+	#Save next index for concatention
 	if(offset_type == " "):
 		state_index = n
 	else:
 		state_index = n+26
 
-	print("state_inde = ", state_index)
 	return offset_type , state_index
+
 
 def CDR(input1, rds_SPS, to_pass_on_state, block_count):
 	pair = to_pass_on_state[0]#0: value from last block, 1:sampling point from current block
 	start = to_pass_on_state[1]
 	prev_size = to_pass_on_state[2]
 	output = np.array([])
-	#MAX_start_limit = 200
-	#break_limit = 5
-	#break_count = 0
-	#pair = np.zeros(2)
 	unpaired = True
 	limit = 0.3
-	#print("START VALUE =",start)
 	while(unpaired):
 		#store sampling points from input
 		sampling_point_array = np.zeros(len(input1))
@@ -156,7 +136,6 @@ def CDR(input1, rds_SPS, to_pass_on_state, block_count):
 			if((i == start) and (start == to_pass_on_state[1]) and (prev_size%2 == 1)):
 				pair[1] = input1[i]
 				bit = symbolToBit(pair)
-				#output = np.concatenate((output, bit))
 				output = np.append(output,bit)
 				#shift to the left to prepare for next input
 				pair[0] = pair[1]
@@ -182,11 +161,9 @@ def CDR(input1, rds_SPS, to_pass_on_state, block_count):
 		#print("___________________START VALUE =",start, "__________________\n")
 		#Removing zeros
 		samples = copyFrom(sampling_point_array, rds_SPS, start, size)
-		#print("passed copy from")
 
 		for i in range(0,len(samples), 2):
 			if((i+1)<len(samples)):
-				#print("passed out of bounds")
 				if((samples[i]<0 and samples[i+1]<0)or(samples[i]>0 and samples[i+1]>0)):
 					#print("irregular pair detected")
 					#checks the limit condition
@@ -223,19 +200,23 @@ def CDR(input1, rds_SPS, to_pass_on_state, block_count):
 	#Stores the last sampling point of current block
 	pair[0] = samples[-1]
 	to_pass_on_state[0] = pair
+
 	#Computes the starting point of next block
 	last_index = ((size-1)*rds_SPS) + start
-	#print("last_index = ", last_index)
 	next_start = rds_SPS - (len(input1) - last_index)
-	#print("next_start = ", next_start)
 	to_pass_on_state[1] = next_start
+	#print("last_index = ", last_index)
+	#print("next_start = ", next_start)
+
 	#store current size for next block pairing
 	to_pass_on_state[2] = size
+
 	#Updates final manchestered_data
 	manchestered_data = manchestering(samples)
 	#print("manchestered_data = ", manchestered_data)
+
 	output = np.concatenate((output, manchestered_data))
-	#print("Output = ")
+	#print("Output = ", output)
 
 	return output, to_pass_on_state
 
@@ -266,18 +247,17 @@ def symbolToBit(pair):
 	#In the case of HL or HH
 	elif(pair[0] > 0):
 		bit = 1
-
 	return bit
 
+# This functions removes interleaved zeros within an array
 def copyFrom(sampling_point_array, rds_SPS, start, size):
 	output = np.zeros(size)
-
 	for i in range(start,len(sampling_point_array), rds_SPS):
 		output[int((i-start)/rds_SPS)] = sampling_point_array[i]
 		#print("for i = ",i,"output[",int((i-start)/rds_SPS),"] = ", sampling_point_array[i])
-
 	return output
 
+# This function computes the differentially decoded data
 def diff_decoding(manch_data):
 	diff_data = np.empty(len(manch_data))
 	diff_data[0] = manch_data[0]
@@ -326,6 +306,7 @@ def impulseResponseRootRaisedCosine(Fs, N_taps):
 	# returns the RRC impulse response to be used by convolution
 	return impulseResponseRRC
 
+#
 def allPass(input_block, state_block):
     output_block= np.concatenate((state_block,input_block[:-len(state_block)]))
     state_block=input_block[-len(state_block):]

@@ -202,7 +202,6 @@ if __name__ == "__main__":
 	stereo_data = np.array([])
 	audio_data_left = np.array([]) # used to concatenate filtered blocks (audio data)
 	audio_data_right = np.array([])
-	#	rds_data arrays
 
 	printData = False
 	test_block = 10
@@ -234,23 +233,13 @@ if __name__ == "__main__":
 		else:
 			fm_demod, state_IQ = compEffDemod(i_ds, q_ds, state_IQ)
 
-		'''
-		i_filt, state_i_lpf_100k = convolveBlockFastFIR(iq_data[(block_count)*block_size:(block_count+1)*block_size:2], \
-			rf_coeff, state_i_lpf_100k, rf_decim)
-		q_filt, state_q_lpf_100k = convolveBlockFastFIR(iq_data[(block_count)*block_size+1:(block_count+1)*block_size:2], \
-			rf_coeff, state_q_lpf_100k, rf_decim)
-		fm_demod, state_IQ = compEffDemod(i_filt, q_filt, state_IQ)'''
-
 		# ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ Front-End FINISHED ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-		#print("fm_demod size = ", len(fm_demod))
-		#print("fm_demod = ", fm_demod)
 
 		#RDS Channel Extraction
 		rds_channel_filt, state_rds_channel = signal.lfilter(rds_channel_coeff, 1.0, fm_demod, zi=state_rds_channel)
 
 		#RDS Carrier Recovery Block
-        #	RDS all pass filter	XX takes in rds_channel?
+        #	RDS all pass filter
 		rds_allpass, state_rds_allpass = allPass(rds_channel_filt, state_rds_allpass)
 
 		#	Squaring Non-linearity
@@ -259,23 +248,19 @@ if __name__ == "__main__":
 		#	Bandpass filter
 		rds_carrier_filt, state_rds_carrier = signal.lfilter(rds_carrier_coeff, 1.0, rds_sqr_nonlin, zi=state_rds_carrier)
 
-		#	RDS PLL	XXFs? phase adjust?
+		#	RDS PLL
 		rds_PLL, rds_PLL_Q, state_rds_pll = fmPll(rds_carrier_filt, 114e3, if_fs, state_rds_pll, ncoScale=0.5, \
 			phaseAdjust=(3*math.pi/8), normBandwidth=0.002)
 
 		#RDS Demodulation
 		#	Mixer
 		rds_mixer = rds_PLL[:-1] * rds_allpass * 2
-		#print("rds_PLL size = ", len(rds_PLL), end='\n')
-		#print("rds_allpass size = ", len(rds_allpass), end='\n')
 
 		#	Rational Resampler
-		#rds_resampler_coeff = impResponse(rds_taps, if_fs*rds_upsamp, (rds_upsamp*if_fs)/rds_decim)	#XX Fc = U*Fs / 2*D or U*Fs/D
-		#print("rds_resampler_coeff = ", len(rds_resampler_coeff), end='\n')
 		rds_resampler_out, state_rds_resampler = convolveBlockResampleFIR(rds_mixer, rds_resampler_coeff, \
 			state_rds_resampler, rds_decim, rds_upsamp)
 
-		# Root-raised Cosine Filter XX just an LPF, right?
+		# Root-raised Cosine Filter
 		rds_RRC_out, state_rds_RRC = signal.lfilter(rds_RRC_coeff, 1.0, rds_resampler_out, zi=state_rds_RRC)
 
 		#Quad-component - FOR DEBUGGING
@@ -284,61 +269,36 @@ if __name__ == "__main__":
 			state_rds_resampler2, rds_decim, rds_upsamp)
 		rds_RRC_out2, state_rds_RRC2 = signal.lfilter(rds_RRC_coeff, 1.0, rds_resampler_out2, zi=state_rds_RRC2)
 
+		# Clock and Data Recovery
 		pair = np.zeros(2)
-		#manchestered_data = np.array([])
 		prev_size = 0
 		start_init = 158
 		to_pass_on_state = [pair, start_init, prev_size]
-		#print("next_start = ", to_pass_on_state[1])
-		#print("irreruglar_pairs = ", to_pass_on_state[0])
 
-		# Clock and Data Recovery
+		#	Sample the data points
 		sampling_point_array = np.zeros(len(rds_RRC_out))
 		sampling_point_array2 = np.zeros(len(rds_RRC_out2))
-		#sampling_point_array[0] = rds_RRC_out[14] 169
 		for i in range(start_init, len(sampling_point_array), rds_SPS):
-			#sampling_point_array[int(i/14)-1] = rds_RRC_out[i]
 			sampling_point_array[i] = rds_RRC_out[i]
 			sampling_point_array2[i] = rds_RRC_out2[i]
-			#print("for i = ",i,"sampling_point_array[",int((i-start_init)/rds_SPS),"] = ", rds_RRC_out[i])
-			#print("for i = ",i,"sampling_point_arra2[",int((i-start_init)/rds_SPS),"] = ", rds_RRC_out2[i], "\n")
 
-
-		#print("rds_rrc_out size = ", len(rds_RRC_out))
+		# 	Compute the CDR data and the manchester decoded data
 		samples, to_pass_on_state = CDR(rds_RRC_out, rds_SPS, to_pass_on_state, block_count)
-		#print(" samples = ", samples)
+
+		#	Differential decoding of manchesterd data
 		diff_decod = diff_decoding(samples)
-		#print("diff_decod = ", diff_decod, "\nlen = ", len(diff_decod) )
 		decoded_data = np.concatenate((decoded_data, diff_decod))
-		#print("samples = ", samples)
-		#print("samples size = ", len(samples))
-		#print("decod = ", diff_decod)
-		#sync_input = decoded_data[:26]
-		#print("sync_input = ", sync_input)
-		#print("sync input len = ", len(sync_input))
 
-		print("decoded_data = ", decoded_data)
-		#framesync(diff_decod)
+		#	Frame Synchronize of decoded data
 		offset_type, state_rds_frame =  framesync(decoded_data)
-		decoded_data = decoded_data[state_rds_frame:]
-		print("decoded_data AFTER STATE = ", decoded_data)
-		print("length after = ", len(decoded_data))
+		decoded_data = decoded_data[state_rds_frame:]	#cutdown all used data
 
+		print("offset_type = ", offset_type)
 
-		#print("decoded_data before = ", decoded_data)
-		#decoded_data = decoded_data[26:]
-		#print("decoded_data = ", decoded_data)
-		#print("size = ", len(decoded_data))
-
-
-
-		#Print Entire Sample Array
-		#np.set_printoptions(threshold=sys.maxsize)
-		#print("sampling_point_array = ", sampling_point_array )
-
+		# Graphing
 		if block_count >= 20 and block_count < 21:
 
-			# plot PSD of selected block after FM demodulation
+			# Plot PSD of Front-end Data
 			ax0.clear()
 			fmPlotPSD(ax0, fm_demod, (rf_Fs/rf_decim)/1e3, subfig_height[0], \
 					'Demodulated FM (block ' + str(block_count) + ')')
@@ -347,19 +307,20 @@ if __name__ == "__main__":
 			# create binary file where each sample is a 32-bit float
 			fm_demod.astype('float32').tofile(fm_demod_fname)
 
+			# Plot Resampler output, RRC output, and the sampling points
 			ax1.plot(rds_RRC_out)
 			ax1.plot(rds_resampler_out)
 			ax1.plot(sampling_point_array, linestyle='-')
 			ax1.set_xlim([-10, 1000])
 
+			# PLot the I and Q data
 			ax2.plot(rds_RRC_out)
 			ax2.plot(rds_RRC_out2)
 			ax2.set_xlim([-10, 1000])
 
+			# Plot the IQ Constellation Graph
 			ax_fig2.scatter(sampling_point_array, sampling_point_array2, s=10)
 			ax_fig2.set_ylim([-1.25,1.25])
-			#ax_fig2.scatter(sampling_point_array, sampling_point_array2, s=10)
-			break
 			#fig.savefig("../data/rds" + str(block_count) + ".png")
 
 		block_count += 1
