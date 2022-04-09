@@ -161,15 +161,23 @@ void convolveBlockFastFIR(std::vector<float> &y, const std::vector<float> &x, co
 
 	// allocate memory for the output (filtered) data
 	y.clear(); y.resize(x.size()/audio_decim, static_cast<float>(0));
+	int multCount = 0;
 
 	for (int m=0; m<=(int)x.size(); m+=audio_decim){
 			for (int n=0; n<(int)h.size(); n++){
 				if (m-n >= 0){
-					y[m/audio_decim]	+= h[n] * x[m-n]; }
+					y[m/audio_decim]	+= h[n] * x[m-n];
+					//if(m<1) { multCount++; }
+					multCount++;
+				}
 				else{
-					y[m/audio_decim] += h[n] * state[m-n+state.size()]; }
+					y[m/audio_decim] += h[n] * state[m-n+state.size()];
+					//if(m<1) { multCount++; }
+					multCount++;
+				}
 			}
 	}
+	//std::cout << " multCount = " << multCount << std::endl;
 
 	//Prepare next state
 	int k=0;
@@ -185,18 +193,26 @@ void convolveBlockResampleFIR(std::vector<float> &y, const std::vector<float> &x
 {
 	// allocate memory for the output (filtered) data
 	y.clear(); y.resize((x.size()*audio_upsamp)/audio_decim, static_cast<float>(0));
+	int multCount = 0;
 
 	for (int m=0; m<(int)(x.size()*audio_upsamp); m+=audio_decim){
 		int phase = (m)%audio_upsamp;
 			for (int n=phase; n<(int)h.size(); n+=audio_upsamp){
 				if ((m-n) >= 0){
-					y[m/audio_decim]	+= h[n] * x[(m-n)/audio_upsamp]; }
+					y[m/audio_decim]	+= h[n] * x[(m-n)/audio_upsamp];
+					//if(m<1) { multCount++; }
+					multCount++;
+				}
 				else{
-					y[m/audio_decim] += h[n] * state[m-n+state.size()]; }
+					y[m/audio_decim] += h[n] * state[m-n+state.size()];
+					//if(m<1) { multCount++; }
+					multCount++;
+				}
 			}
 			//Amplify output signal
 			y[m/audio_decim] += y[m/audio_decim] * audio_upsamp;
 	}
+	//std::cout << " multCount = " << multCount << std::endl;
 
 	//Prepare next state
 	int k=audio_upsamp-1;
