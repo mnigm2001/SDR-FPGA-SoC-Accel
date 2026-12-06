@@ -77,3 +77,23 @@ TBD
 
 ## Status
 Work in progress
+
+
+## Imported receiver baseline
+
+The original `project-group28-wednesday` receiver and its Git history are
+preserved in this repository. Its existing layout is retained so relative paths
+and build inputs continue to match the original project:
+
+- `src/`, `include/`, `test/`, and `CMakeLists.txt`: C++ receiver and tests
+- `model/`: Python DSP models
+- `doc/`: original specification, constraints, disclosure, and final report
+- `data/` and `build/cmake_readme.txt`: original data and build notes
+
+The layout above is the current baseline; the `sw/`, `hw/`, `dv/`, and `docs/`
+layout described earlier is the planned acceleration layout.
+
+See [the original project README](README.legacy.md) for the course context.
+The original branch tips are retained as `legacy/main`, `legacy/stereotesting`,
+and `legacy/synctesting`. The merge preserves original commit IDs, authors,
+timestamps, and ancestry alongside this repository's existing history.
