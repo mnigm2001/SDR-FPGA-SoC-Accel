@@ -1,13 +1,13 @@
 /*
-Comp Eng 3DY4 (Computer Systems Integration Project)
+SDR receiver and DSP support
 
 Department of Electrical and Computer Engineering
 McMaster University
 Ontario, Canada
 */
 
-#ifndef DY4_FILTER_H
-#define DY4_FILTER_H
+#ifndef SDR_FILTER_H
+#define SDR_FILTER_H
 
 // add headers as needed
 #include <iostream>
@@ -54,4 +54,4 @@ void setVec(const std::vector<float> &, std::vector<float> &, int , int , int mo
 
 
 
-#endif // DY4_FILTER_H
+#endif // SDR_FILTER_H

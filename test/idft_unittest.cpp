@@ -3,7 +3,7 @@
 // It is based on https://github.com/google/googletest/blob/main/docs/index.md
 
 #include <limits.h>
-#include "dy4.h"
+#include "sdr_config.h"
 #include "fourier.h"
 #include "genfunc.h"
 #include "gtest/gtest.h"

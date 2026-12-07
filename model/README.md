@@ -26,14 +26,20 @@ divisible by the decimation factor; history has `taps - 1` samples in oldest-fir
 order; output uses phase zero and does not flush the trailing FIR response.
 Invalid calls are checked separately by the C++ tests.
 
-## Original receiver models
+## File-based receiver models
 
-The original `fmMonoBasic.py`, `fmMonoAnim.py`, `fmMonoBlock.py`, `stereo.py`,
-`fmRDS.py`, and `fmSupportLib.py` remain as coursework references. They use
+The `fmMonoBasic.py`, `fmMonoAnim.py`, `fmMonoBlock.py`, `stereo.py`,
+`fmRDS.py`, and `fmSupportLib.py` scripts provide experimental DSP paths. They use
 NumPy, SciPy, and Matplotlib. Several read hardcoded paths such as
-`../data/lab3_iq_samples/samples0.raw`, `samples8.raw`, or `stereo_l0_r9.raw`
+`../data/iq_samples/samples0.raw`, `samples8.raw`, or `stereo_l0_r9.raw`
 when launched from `model/`; those recordings are not included in this checkout.
 `testing.py` is an original scratch script, not part of the automated suite.
+
+Models with selectable processing paths use `use_custom_dsp`: zero selects the
+SciPy/reference path, and one selects the custom DSP path. Defaults and branch
+behavior are preserved. Capture paths use `data/iq_samples/` relative to the
+repository root; launch these scripts from `model/` to resolve their `../data/`
+paths. The basic mono model includes a capture command in its module docstring.
 
 Legacy filter settings differ from the active C++ receiver (for example, 151
 versus 13 RF taps). These scripts are not yet a parameter-matched end-to-end

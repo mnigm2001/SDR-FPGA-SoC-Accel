@@ -1,5 +1,5 @@
 #
-# Comp Eng 3DY4 (Computer Systems Integration Project)
+# SDR receiver and DSP support
 #
 # Copyright by Nicola Nicolici
 # Department of Electrical and Computer Engineering
@@ -17,9 +17,7 @@ import sys
 
 # use fmDemodArctan and fmPlotPSD
 from fmSupportLib import fmDemodArctan, fmPlotPSD
-# this animation is optional and hence there is no take-home exercise
-# the in-lab changes (if done) are conceptually identical to what is needed
-# to change for the in-lab part in fmMonoBlock.py
+# Animate block-based mono processing and its power spectral density.
 
 rf_Fs = 2.4e6
 rf_Fc = 100e3
@@ -95,7 +93,7 @@ if __name__ == "__main__":
 
 	# read the raw IQ data from the recorded file
 	# IQ data is assumed to be in 8-bits unsigned (and interleaved)
-	in_fname = "../data/lab3_iq_samples/samples0.raw"
+	in_fname = "../data/iq_samples/samples0.raw"
 	raw_data = np.fromfile(in_fname, dtype='uint8')
 	print("Read raw RF data from \"" + in_fname + "\" in unsigned 8-bit format")
 	# IQ data is normalized between -1 and +1 in 32-bit float format

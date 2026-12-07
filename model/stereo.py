@@ -1,5 +1,5 @@
 #
-# Comp Eng 3DY4 (Computer Systems Integration Project)
+# SDR receiver and DSP support
 #
 # Copyright by Nicola Nicolici
 # Department of Electrical and Computer Engineering
@@ -17,7 +17,6 @@ import time
 
 # use fmDemodArctan and fmPlotPSD
 from fmSupportLib import fmDemodArctan, fmPlotPSD, compEffDemod, lpBlockFilter, convolveBlockResampleFIR, convolveBlockFastFIR, fmPll,bandPass, allPass
-# for take-home add your functions
 from fmMonoBasic import impResponse
 
 #rf_Fs = 2.4e6
@@ -31,14 +30,13 @@ from fmMonoBasic import impResponse
 #audio_taps = 101
 #audio_Fc = 16e3
 
-# flag that keeps track if your code is running for
-# in-lab (il_vs_th = 0) vs takehome (il_vs_th = 1)
-il_vs_th = 1
+# Select SciPy/reference processing (0) or custom DSP processing (1).
+use_custom_dsp = 1
 
 
 if __name__ == "__main__":
 
-	#Mode assignment
+	# Select operating mode
 	mode = 0
 	if (int(sys.argv[1]) > 0):
 		mode = int(sys.argv[1])
@@ -79,7 +77,7 @@ if __name__ == "__main__":
 
 	# read the raw IQ data from the recorded file
 	# IQ data is assumed to be in 8-bits unsigned (and interleaved)
-	in_fname = "../data/lab3_iq_samples/stereo_l0_r9.raw"
+	in_fname = "../data/iq_samples/stereo_l0_r9.raw"
 	raw_data = np.fromfile(in_fname, dtype='uint8')
 	print("Read raw RF data from \"" + in_fname + "\" in unsigned 8-bit format")
 	# IQ data is normalized between -1 and +1 in 32-bit float format
@@ -90,9 +88,8 @@ if __name__ == "__main__":
 	rf_coeff = signal.firwin(rf_taps, rf_Fc/(rf_Fs/2), window=('hann'))
 
 	# coefficients for the filter to extract mono audio
-	if il_vs_th == 0:
-		# to be updated by you during the in-lab session based on firwin
-		# same principle  as for rf_coeff (but different arguments, of course)
+	if use_custom_dsp == 0:
+		# SciPy FIR design for mono audio extraction.
 		audio_coeff = signal.firwin(audio_taps, audio_Fc/(240e3/2), window=('hann'))
 
 	else:
@@ -183,7 +180,7 @@ if __name__ == "__main__":
 			print("Down Sampled FR-end", i_ds, end='\n')
 
 		# FM demodulator
-		if il_vs_th == 0:
+		if use_custom_dsp == 0:
 			#fm_demod, state_phase = fmDemodArctan(i_ds, q_ds, state_phase)
 			fm_demod, state_IQ = compEffDemod(i_ds, q_ds, state_IQ)
 		else:
@@ -193,7 +190,7 @@ if __name__ == "__main__":
 			print("fmDemod", fm_demod, end='\n')
 
 		# extract the stereo audio data through filtering
-		if il_vs_th == 0:
+		if use_custom_dsp == 0:
 			audio_filt, state_mono = signal.lfilter(audio_coeff, 1.0, fm_demod,zi=state_mono)
 		else:
             #all pass filter
@@ -205,7 +202,7 @@ if __name__ == "__main__":
 			#stereo_filt, state_stereo = convolveBlockFastFIR(fm_demod, stereo_coeff, state_stereo, 1)
 			#carrier_filt, state_carrier = convolveBlockFastFIR(fm_demod, carrier_coeff, state_carrier, 1)
 
-			# with your own code for BLOCK convolution
+			# Custom block convolution or rational resampling, depending on mode.
 			if (mode == 0 or mode == 1):
 				audio_filt, state_mono = convolveBlockFastFIR(audio_allpass, audio_coeff, state_mono, audio_decim)
 			elif (mode == 2 or mode == 3):

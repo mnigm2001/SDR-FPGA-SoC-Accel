@@ -1,16 +1,16 @@
-# Current validation and original project documents
+# SDR documentation and validation
 
-This repository preserves a 2022 group SDR coursework project and its history.
-The current development work restores a repeatable software baseline before
-attempting the FPGA/SoC roadmap. The original PDFs remain unchanged historical
-documents, with their original attribution and scope.
+The current development work establishes a repeatable software baseline before
+implementing the FPGA/SoC roadmap.
 
-| Original document | Purpose |
+| Document | Purpose |
 | --- | --- |
-| [Project description](3dy4-project-2022.pdf) | Original course project specification |
-| [Group constraints](3dy4-constraints-group-28.pdf) | Original group-specific constraints |
-| [Final report](3DY4%20Report.pdf) | Original submitted project report |
-| [Disclosure](3dy4_project_disclosure.pdf) | Original project disclosure |
+| [Architecture](architecture.md) | Current processing paths, threading, and acceleration boundaries |
+| [Operating requirements](requirements.md) | Sample rates, data formats, streaming contract, and completion criteria |
+| [Build and test notes](../build/cmake_readme.txt) | Reproduction, offline dependencies, and sanitizers |
+| [Contributors and provenance](../NOTICE.md) | Attribution and source history |
+
+The validation evidence and remaining work are recorded below.
 
 ## Current software evidence
 

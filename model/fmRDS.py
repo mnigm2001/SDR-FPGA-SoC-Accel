@@ -1,5 +1,5 @@
 #
-# Comp Eng 3DY4 (Computer Systems Integration Project)
+# SDR receiver and DSP support
 #
 # Copyright by Nicola Nicolici
 # Department of Electrical and Computer Engineering
@@ -20,7 +20,7 @@ from fmSupportLib import *
 from fmMonoBasic import impResponse
 
 # flag that keeps track if your code is running for
-il_vs_th = 1
+use_custom_dsp = 1
 
 if __name__ == "__main__":
 
@@ -32,7 +32,7 @@ if __name__ == "__main__":
     rds_taps = 0
     rds_SPS = 0
     rds_RRC_taps = 0
-    #Mode assignment
+    # Select operating mode
     mode = 0
 
     if (int(sys.argv[1]) > 0):
@@ -100,7 +100,7 @@ if __name__ == "__main__":
     rds_taps = 151
     # read the raw IQ data from the recorded file
     # IQ data is assumed to be in 8-bits unsigned (and interleaved)
-    in_fname = "../data/lab3_iq_samples/samples8.raw"
+    in_fname = "../data/iq_samples/samples8.raw"
     raw_data = np.fromfile(in_fname, dtype='uint8')
     print("Read raw RF data from \"" + in_fname + "\" in unsigned 8-bit format")
     # IQ data is normalized between -1 and +1 in 32-bit float format
@@ -112,7 +112,7 @@ if __name__ == "__main__":
     rf_coeff = impResponse(rf_taps, rf_Fs, rf_Fc)
 
     # coefficients for the filters
-    if il_vs_th == 0:
+    if use_custom_dsp == 0:
       audio_coeff = signal.firwin(audio_taps, audio_Fc/(240e3/2), window=('hann'))
     else:
       # Stereo coefficients
@@ -212,7 +212,7 @@ if __name__ == "__main__":
       #print("  i_ds = ", i_ds, end='\n')
 
       # FM demodulator
-      if il_vs_th == 0:
+      if use_custom_dsp == 0:
         fm_demod, state_phase = fmDemodArctan(i_ds, q_ds, state_phase)
       else:
         fm_demod, state_IQ = compEffDemod(i_ds, q_ds, state_IQ)

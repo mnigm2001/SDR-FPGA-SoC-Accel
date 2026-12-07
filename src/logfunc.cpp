@@ -1,12 +1,12 @@
 /*
-Comp Eng 3DY4 (Computer Systems Integration Project)
+SDR receiver and DSP support
 
 Department of Electrical and Computer Engineering
 McMaster University
 Ontario, Canada
 */
 
-#include "dy4.h"
+#include "sdr_config.h"
 #include "logfunc.h"
 
 // function to generate a vector whose value is equal to its index

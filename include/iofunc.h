@@ -1,13 +1,13 @@
 /*
-Comp Eng 3DY4 (Computer Systems Integration Project)
+SDR receiver and DSP support
 
 Department of Electrical and Computer Engineering
 McMaster University
 Ontario, Canada
 */
 
-#ifndef DY4_IOFUNC_H
-#define DY4_IOFUNC_H
+#ifndef SDR_IOFUNC_H
+#define SDR_IOFUNC_H
 
 // add headers as needed
 #include <iostream>
@@ -34,4 +34,4 @@ void printLastN(const std::vector<float> &vector, const unsigned int N, const ch
 void printFirstLastN(const std::vector<float> &vector, const unsigned int firstN, const unsigned int lastN, const char* vector_name);
 
 void readStdinBlockData(unsigned int, unsigned int, std::vector<float> &);
-#endif // DY4_IOFUNC_H
+#endif // SDR_IOFUNC_H

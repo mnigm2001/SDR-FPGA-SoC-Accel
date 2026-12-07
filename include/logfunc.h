@@ -1,13 +1,13 @@
 /*
-Comp Eng 3DY4 (Computer Systems Integration Project)
+SDR receiver and DSP support
 
 Department of Electrical and Computer Engineering
 McMaster University
 Ontario, Canada
 */
 
-#ifndef DY4_LOGFUNC_H
-#define DY4_LOGFUNC_H
+#ifndef SDR_LOGFUNC_H
+#define SDR_LOGFUNC_H
 
 // add headers as needed
 #include <iostream>
@@ -22,4 +22,4 @@ void logVector(const std::string, \
   const std::vector<float> &, \
   const std::vector<float> &);
 
-#endif // DY4_LOGFUNC_H
+#endif // SDR_LOGFUNC_H

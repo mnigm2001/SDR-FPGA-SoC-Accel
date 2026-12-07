@@ -1,5 +1,5 @@
 #
-# Comp Eng 3DY4 (Computer Systems Integration Project)
+# SDR receiver and DSP support
 #
 # Copyright by Nicola Nicolici
 # Department of Electrical and Computer Engineering
@@ -348,10 +348,8 @@ def fmPll(pllIn, freq, Fs, state, ncoScale = 2.0, phaseAdjust = 0.0, normBandwid
 
     #Store values for next state, the last ncoOut is stored for next block
 	stateout = [integrator, phaseEst, feedbackI, feedbackQ, ncoOut[-1], trigOffset, ncoOutQ[-1]]
-	# for stereo only the in-phase NCO component should be returned
-	# for block processing you should also return the state
+	# Return both oscillator components and state for the next block.
 	return ncoOut, ncoOutQ, stateout
-	# for RDS add also the quadrature NCO component to the output
 
 
 #Function to generate coeffcients for a bandpass filter of N_taps with Fb and Fe cutoffs (beginning and ending)

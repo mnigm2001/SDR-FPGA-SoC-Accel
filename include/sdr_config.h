@@ -1,13 +1,13 @@
 /*
-Comp Eng 3DY4 (Computer Systems Integration Project)
+SDR receiver and DSP support
 
 Department of Electrical and Computer Engineering
 McMaster University
 Ontario, Canada
 */
 
-#ifndef DY4_DY4_H
-#define DY4_DY4_H
+#ifndef SDR_CONFIG_H
+#define SDR_CONFIG_H
 
 //Libraries for project.cpp
 #include <cstring>
@@ -22,11 +22,10 @@ Ontario, Canada
 // our beloved PI constant
 #define PI 3.14159265358979323846
 
-// although we use DFT (no FFT ... yet), the number of points for a
-// Fourier transform is defined as NFFT (same as matplotlib)
+// Default transform length shared by Fourier implementations and tests.
 #define NFFT 512
 
 // Queue size for our program
 #define QUEUE_ELEMS 6
 
-#endif // DY4_DY4_H
+#endif // SDR_CONFIG_H

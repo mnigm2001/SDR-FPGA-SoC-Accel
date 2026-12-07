@@ -14,11 +14,11 @@ rf_taps = 151
 rf_decim = 10
 audio_Fs = 48e3
 
-audio_Fc = 	16e3			# change as needed (see spec in lab document)
-audio_decim = 5			# change as needed (see spec in lab document)
+audio_Fc = 	16e3			# change as needed
+audio_decim = 5			# change as needed
 audio_taps = 151			# change as you see fit
 
-il_vs_th = 0
+use_custom_dsp = 0
 
 def diff_decod(manch_data):
 	diff_data = np.empty(len(manch_data))

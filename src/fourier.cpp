@@ -1,5 +1,5 @@
 /*
-Comp Eng 3DY4 (Computer Systems Integration Project)
+SDR receiver and DSP support
 
 Department of Electrical and Computer Engineering
 McMaster University
@@ -7,7 +7,7 @@ Ontario, Canada
 */
 
 // source code for Fourier-family of functions
-#include "dy4.h"
+#include "sdr_config.h"
 #include "fourier.h"
 #include "iofunc.h"
 
@@ -32,7 +32,7 @@ void computeVectorMagnitude(const std::vector<std::complex<float>> &Xf, std::vec
 	}
 }
 
-// add your own code to estimate the PSD
+// Estimate power spectral density from windowed input blocks.
 
 void LinearSpacedArray(std::vector<float> &range, float max, float min=0.0, float step=1.0) {
     float N = (max - min)/step;

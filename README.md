@@ -2,8 +2,8 @@
 # SDR FPGA/SoC Acceleration (FM Mono/Stereo + RDS)
 
 An FM receiver in **C++**, with **Python DSP models**, being restored as a
-reproducible software baseline for future **FPGA/SoC acceleration**. The original
-coursework implements mono/stereo processing and exploratory RDS models. Current
+reproducible software baseline for future **FPGA/SoC acceleration**. The receiver
+includes mono/stereo processing and exploratory RDS models. Current
 work repairs the build and verifies the streaming FIR decimator; RTL/HLS
 accelerators and hardware interfaces are planned.
 
@@ -43,7 +43,7 @@ accelerators and hardware interfaces are planned.
 - `test/`: Fourier tests and FIR decimator contract/reference regressions
 - `model/`: legacy Python receiver models and an exact FIR reference generator
 - `data/`: small generated FIR vectors and legacy plotting/debugging files
-- `doc/`: current validation guide and preserved coursework PDFs
+- `doc/`: architecture, operating requirements, and validation guide
 - `build/cmake_readme.txt`: build, test, and sanitizer instructions
 
 The proposed acceleration layout (`sw/`, `hw/`, `dv/`, `docs/`) is a future
@@ -102,8 +102,8 @@ The FIR repair addresses the bounds and streaming contract tracked in
 output and normal EOF handling remain separate work in
 [#3](https://github.com/mnigm2001/SDR-FPGA-SoC-Accel/issues/3) and
 [#4](https://github.com/mnigm2001/SDR-FPGA-SoC-Accel/issues/4).
-See [the validation guide](doc/README.md) for scope, limitations, and the original
-project documents.
+See [the documentation index](doc/README.md) for architecture, operating modes,
+validation scope, and current limitations.
 
 ---
 
@@ -127,7 +127,8 @@ project documents.
 ---
 
 ## License
-TBD
+No repository-wide license has been declared. Existing copyright notices are
+retained; see [contributor attribution](NOTICE.md).
 
 ## Status
 Software baseline restoration is in progress. Receiver-only and test-enabled
@@ -136,21 +137,10 @@ empty input, and rejection without state mutation. These checks establish a DSP
 block baseline, not a new live-radio or FPGA demonstration.
 
 
-## Imported receiver baseline
+## Source history and contributors
 
-The original `project-group28-wednesday` receiver and its Git history are
-preserved in this repository. Its existing layout is retained so relative paths
-and build inputs continue to match the original project:
-
-- `src/`, `include/`, `test/`, and `CMakeLists.txt`: C++ receiver and tests
-- `model/`: Python DSP models
-- `doc/`: original specification, constraints, disclosure, and final report
-- `data/` and `build/cmake_readme.txt`: original data and build notes
-
-The imported layout above remains the current baseline; the acceleration
-directory layout is planned.
-
-See [the original project README](README.legacy.md) for the course context.
-The original branch tips are retained as `legacy/main`, `legacy/stereotesting`,
-and `legacy/synctesting`. The merge preserves original commit IDs, authors,
-timestamps, and ancestry alongside this repository's existing history.
+This project builds on a receiver developed by multiple contributors. See
+[NOTICE.md](NOTICE.md) for their attribution and source provenance. Original
+commit IDs, authors, timestamps, and ancestry are preserved, including the
+`legacy/main`, `legacy/stereotesting`, and `legacy/synctesting` branch tips.
+The current directory layout is retained while the acceleration layout evolves.

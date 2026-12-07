@@ -1,5 +1,5 @@
 #
-# Comp Eng 3DY4 (Computer Systems Integration Project)
+# SDR receiver and DSP support
 #
 # Copyright by Nicola Nicolici
 # Department of Electrical and Computer Engineering
@@ -7,38 +7,17 @@
 # Ontario, Canada
 #
 
-"""
-The command-line instructions for recording RF data are only for those
-who have the RF dongle (Nooelec NESDR Smart v4 Bundle) available at home.
-After you have installed the drivers to work with the RF dongle,
-the 8-bit unsigned values for the I/Q pairs can be recorded as follows:
+"""File-based mono FM model with PSD plots and WAV output.
 
-rtl_sdr -f 99.9M -s 2.4M - > iq_samples.raw
+Run from model/ with unsigned 8-bit interleaved IQ at
+../data/iq_samples/samples0.raw, sampled at 2.4 Msamples/s. For example, from
+the repository root, capture five seconds at a locally available frequency:
 
-The above assumes that we are tuned to the FM station at 99.9 MHz,
-we use an RF sample rate of 2.4 Msamples/sec and our file is called
-iq_samples.raw (change as you see fit).
+    mkdir -p data/iq_samples
+    rtl_sdr -f 99.9M -s 2.4M -n 12000000 data/iq_samples/samples0.raw
 
-For the above use case, the data acquisition runs indefinitely,
-hence the recording needs to be stopped by pressing Ctrl+C.
-If we wish to stop it after a pre-defined number of samples,
-e.g., 24 million I/Q pairs (5 seconds at 2.4 Msamples/sec),
-we can use an extra argument:
-
-rtl_sdr -f 99.9M -s 2.4M -n 12000000 - > iq_samples.raw
-
-To check if the raw I/Q data has been recorded properly, place the file
-in the "data" sub-folder from your project repo and run this Python file
-from the "model" sub-folder. It should produce both the .png image files
-(of the PSD estimates) for a couple of blocks, as well as the .wav file.
-
-In the source code below (check lines 90+) you can observe where the
-raw_data is read and the normalization of the 8-bit unsigned I/Q samples
-to 32-bit float samples (in the range -1 to +1) is done; while the
-32-bit floats and the range -1 to +1 are optional choices (used by
-many third-party SDR software implementations), it is at the discretion
-of each project group to decide how to handle the 8-bit unsigned I/Q samples
-in their Python model and C++ implementation.
+The model normalizes byte samples as (value - 128) / 128 and writes PSD plots
+and audio under data/. Capture files are external inputs and are not included.
 """
 
 import matplotlib.pyplot as plt
@@ -49,7 +28,6 @@ import math
 
 # use fmDemodArctan and fmPlotPSD
 from fmSupportLib import fmDemodArctan, fmPlotPSD, impResponse, lpFilter
-# for take-home add your functions
 
 # the radio-frequency (RF) sampling rate
 # this sampling rate is either configured on RF hardware
@@ -74,21 +52,20 @@ rf_decim = 10
 audio_Fs = 48e3
 # should be the same as rf_Fs / rf_decim / audio_decim
 
-# complete your own settings for the mono channel
+# Mono-channel settings
 # (cutoff freq, audio taps, decimation rate, ...)
-audio_Fc = 	16e3			# change as needed (see spec in lab document)
-audio_decim = 5			# change as needed (see spec in lab document)
+audio_Fc = 	16e3			# change as needed
+audio_decim = 5			# change as needed
 audio_taps = 151			# change as you see fit
 
-# flag that keeps track if your code is running for
-# in-lab (il_vs_th = 0) vs takehome (il_vs_th = 1)
-il_vs_th = 0
+# Select SciPy/reference processing (0) or custom DSP processing (1).
+use_custom_dsp = 0
 
 if __name__ == "__main__":
 
 	# read the raw IQ data from the recorded file
 	# IQ data is assumed to be in 8-bits unsigned (and interleaved)
-	in_fname = "../data/lab3_iq_samples/samples0.raw"
+	in_fname = "../data/iq_samples/samples0.raw"
 	raw_data = np.fromfile(in_fname, dtype='uint8')
 	print("Read raw RF data from \"" + in_fname + "\" in unsigned 8-bit format")
 	# IQ data is normalized between -1 and +1 in 32-bit float format
@@ -121,34 +98,27 @@ if __name__ == "__main__":
 	 		'Demodulated FM (full recording)')
 
 	# coefficients for the filter to extract mono audio
-	if il_vs_th == 0:
-		# to be updated by you during the in-lab session based on firwin
-		# same principle  as for rf_coeff (but different arguments, of course)
-		#1 - Filter at 16Khz cutoff
+	if use_custom_dsp == 0:
+		# SciPy windowed FIR design for the mono audio cutoff.
 		audio_coeff = signal.firwin(audio_taps, audio_Fc/(240e3/2), window=('hann'))
 
 	else:
-		# to be updated by you for the takehome exercise
-		# with your own code for impulse response generation
+		# Custom low-pass impulse response.
 		audio_coeff = impResponse(audio_taps,240e3,audio_Fc)
 
 	# extract the mono audio data through filtering
-	if il_vs_th == 0:
-		# to be updated by you during the in-lab session based on lfilter
-		# same principle as for i_filt or q_filt (but different arguments)
+	if use_custom_dsp == 0:
+		# SciPy FIR filtering.
 		audio_filt = signal.lfilter(audio_coeff, 1.0, fm_demod)
 	else:
-		# to be updated by you for the takehome exercise
-		# with your own code for single pass convolution
+		# Custom full-recording convolution.
 		audio_filt = lpFilter(audio_coeff, fm_demod)
-
-	# you should uncomment the plots below once you have processed the data
 
 	# PSD after extracting mono audio
 	fmPlotPSD(ax1, audio_filt, (rf_Fs/rf_decim)/1e3, subfig_height[1], 'Extracted Mono')
 
 	# downsample audio data (see the principle for i_ds or q_ds)
-	audio_data = audio_filt[::audio_decim] # to be updated by you during in-lab (same code for takehome)
+	audio_data = audio_filt[::audio_decim]
 
 	# PSD after decimating mono audio
 	fmPlotPSD(ax2, audio_data, audio_Fs/1e3, subfig_height[2], 'Downsampled Mono Audio')

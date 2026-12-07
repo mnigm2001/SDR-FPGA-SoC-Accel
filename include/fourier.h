@@ -1,13 +1,13 @@
 /*
-Comp Eng 3DY4 (Computer Systems Integration Project)
+SDR receiver and DSP support
 
 Department of Electrical and Computer Engineering
 McMaster University
 Ontario, Canada
 */
 
-#ifndef DY4_FOURIER_H
-#define DY4_FOURIER_H
+#ifndef SDR_FOURIER_H
+#define SDR_FOURIER_H
 
 // add headers as needed
 #include <iostream>
@@ -19,8 +19,7 @@ Ontario, Canada
 void DFT(const std::vector<float> &,
 	std::vector<std::complex<float>> &);
 
-// you should add your own IDFT
-// time-permitting you can build your own function for FFT
+// Inverse DFT and FFT variants are declared below.
 
 void computeVectorMagnitude(const std::vector<std::complex<float>> &,
 	std::vector<float> &);
@@ -42,4 +41,4 @@ void FFT_optimized(const std::vector<std::complex<float>> &, std::vector<std::co
 
 void compute_twiddles(std::vector<std::complex<float>> &);
 
-#endif // DY4_FOURIER_H
+#endif // SDR_FOURIER_H

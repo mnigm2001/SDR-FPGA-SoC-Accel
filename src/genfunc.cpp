@@ -1,15 +1,15 @@
 /*
-Comp Eng 3DY4 (Computer Systems Integration Project)
+SDR receiver and DSP support
 
 Department of Electrical and Computer Engineering
 McMaster University
 Ontario, Canada
 */
 
-#include "dy4.h"
+#include "sdr_config.h"
 #include "genfunc.h"
 
-// some basic support functions for signal generation from the previous lab
+// Basic signal-generation utilities.
 void generateSin(std::vector<float> &t, std::vector<float> &x, float Fs, float interval, float frequency = 7.0, float amplitude = 5.0, float phase = 0.0)
 {
 	t.resize(0); x.resize(0);
