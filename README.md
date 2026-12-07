@@ -51,6 +51,42 @@ Hardware-accelerated SDR project that evolves a working **Raspberry Pi + RTL-SDR
 4. Install `rtl-sdr` and run `rtl_test`
 5. Build and run the receiver
 
+### Build the imported receiver
+
+Requirements: CMake 3.14 or newer, a C++11 compiler, and platform thread support.
+Run these commands from the repository root to build only the receiver without
+downloading test dependencies:
+
+```sh
+cmake -S . -B build/receiver -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
+cmake --build build/receiver --parallel
+```
+
+The executable is `build/receiver/project`. To build and run the existing Fourier
+unit tests as well:
+
+```sh
+cmake -S . -B build/tests -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+cmake --build build/tests --parallel
+ctest --test-dir build/tests --output-on-failure
+```
+
+For CMake versions older than 3.20, run `ctest --output-on-failure` from inside
+`build/tests` instead of using `--test-dir`.
+
+Testing is enabled by default. CMake uses an installed GoogleTest CMake package
+when available; otherwise it downloads the pinned GoogleTest source. Offline
+test builds can use an installed package via `-DCMAKE_PREFIX_PATH=/path/to/prefix`
+or an existing source checkout via
+`-DFETCHCONTENT_SOURCE_DIR_GOOGLETEST=/absolute/path/to/googletest`.
+See [the build notes](build/cmake_readme.txt) for target details and offline commands.
+
+The build targets the imported receiver and Fourier tests. End-to-end audio
+output, normal EOF handling, and FIR bounds still require the Phase 1 runtime
+repairs tracked in issues [#2](https://github.com/mnigm2001/SDR-FPGA-SoC-Accel/issues/2),
+[#3](https://github.com/mnigm2001/SDR-FPGA-SoC-Accel/issues/3), and
+[#4](https://github.com/mnigm2001/SDR-FPGA-SoC-Accel/issues/4).
+
 ---
 
 ## Key architecture notes
