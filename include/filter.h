@@ -28,8 +28,18 @@ void convolveFIR(std::vector<float> &, const std::vector<float> &, const std::ve
 void convolveBlockFIR(std::vector<float> &, const std::vector<float> &, const std::vector<float> &, \
   std::vector<float> &);
 
-void convolveBlockFastFIR(std::vector<float> &, const std::vector<float> &, const std::vector<float> &,\
-  std::vector<float> &, const unsigned int, const bool);
+// Streaming FIR followed by decimation. h must be nonempty; audio_decim > 0.
+// state contains exactly h.size() - 1 input samples, oldest first (zero-fill
+// for a new stream). x.size() must be divisible by audio_decim, so every block
+// starts at the same decimation phase. y receives x.size()/audio_decim samples
+// at input indices 0, D, 2D, ...; the FIR tail is not flushed automatically.
+// Empty input clears y and leaves state unchanged. Blocks shorter than state
+// are supported when aligned. y and state may not alias each other, x, or h.
+// Invalid arguments throw std::invalid_argument without changing y or state.
+// The legacy printData argument is retained for compatibility and is ignored.
+void convolveBlockFastFIR(std::vector<float> &y, const std::vector<float> &x,
+  const std::vector<float> &h, std::vector<float> &state,
+  unsigned int audio_decim, bool printData);
 
 void convolveBlockResampleFIR(std::vector<float> &y, const std::vector<float> &x, const std::vector<float> &h, \
   std::vector<float> &state, const unsigned int audio_decim, const unsigned int audio_upsamp, bool printData);

@@ -13,7 +13,7 @@ Receiver only (no GoogleTest installation or download required):
 
 The receiver executable is build/receiver/project.
 
-Receiver and Fourier unit tests:
+Receiver, Fourier, and FIR decimator tests:
 
     cmake -S . -B build/tests -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
     cmake --build build/tests --parallel
@@ -54,13 +54,34 @@ Targets and source ownership:
 - test_fourier (BUILD_TESTING=ON): only test/fft_unittest.cpp and
   test/idft_unittest.cpp, linked to sdr_dsp, GTest::gtest_main, and
   Threads::Threads. GoogleTest discovery registers individual cases with CTest.
+- test_filter (BUILD_TESTING=ON): test/filter_unittest.cpp, using the same
+  libraries. Exercises FIR bounds, history, empty input, invalid arguments,
+  and checked-in exact-reference vectors from data/fir_decimator_vectors.txt.
+- fir_vectors_current (when Python 3 is found): checks committed vectors against
+  model/generate_fir_vectors.py without modifying them. No third-party Python
+  packages are required. The C++ vector test does not require Python.
 
 Source lists are explicit. Adding a file to src/ or test/ does not add it to a
 target automatically. Update CMakeLists.txt when adding production code/tests.
 The standalone experiments src/testing.cpp, src/threadMonoOnly.cpp, and
 test/threadTestingSTDQEX1.cpp each contain main() and are excluded.
 
-These commands verify the build and existing Fourier suite. FIR safety,
-stream shutdown, PCM output, and stronger regression assertions are separate
-Phase 1 issues; a successful build alone does not establish live reception.
+FIR tests only:
+
+    ctest --test-dir build/tests -R '^FIRDecimator[.]' --output-on-failure
+
+AddressSanitizer and UndefinedBehaviorSanitizer (GCC or Clang on Linux):
+
+    cmake -S . -B build/sanitized -DCMAKE_BUILD_TYPE=Debug -DBUILD_TESTING=ON -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer" -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
+    cmake --build build/sanitized --parallel
+    ctest --test-dir build/sanitized -R '^FIRDecimator[.]' --output-on-failure
+
+For an offline build, add either of the GoogleTest options described above.
+The include/ and data/ paths are attached to targets, so tests run from the
+build directory without copying fixtures or changing the working directory.
+
+For fixture regeneration, format, and provenance, see model/README.md and
+data/README.md. See doc/README.md for the scope of the current verification.
+Stream shutdown, PCM output, and end-to-end receiver regressions remain separate
+Phase 1 work; passing these block tests does not establish live reception.
 

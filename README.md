@@ -1,7 +1,11 @@
 
 # SDR FPGA/SoC Acceleration (FM Mono/Stereo + RDS)
 
-Hardware-accelerated SDR project that evolves a working **Raspberry Pi + RTL-SDR (C++)** receiver into an **FPGA/SoC-accelerated DSP pipeline** using **RTL + HLS**, verified against **golden models**, and demonstrated over progressively harder system interfaces (**simple link → Ethernet → PCIe**).
+An FM receiver in **C++**, with **Python DSP models**, being restored as a
+reproducible software baseline for future **FPGA/SoC acceleration**. The original
+coursework implements mono/stereo processing and exploratory RDS models. Current
+work repairs the build and verifies the streaming FIR decimator; RTL/HLS
+accelerators and hardware interfaces are planned.
 
 ---
 
@@ -35,12 +39,15 @@ Hardware-accelerated SDR project that evolves a working **Raspberry Pi + RTL-SDR
 ---
 
 ## Repo layout
-- `sw/` : C++ receiver, profiling, optional SIMD (NEON) path
-- `model/` : MATLAB/Python golden models + test-vector generation
-- `hw/` : RTL + HLS accelerators, AXI wrappers, constraints
-- `dv/` : SystemVerilog testbenches (UVM-lite), assertions, coverage
-- `docs/` : architecture diagrams, timing reports, integration notes
-- `data/` : small IQ captures + expected outputs (kept minimal)
+- `src/`, `include/`: C++ receiver and DSP implementation
+- `test/`: Fourier tests and FIR decimator contract/reference regressions
+- `model/`: legacy Python receiver models and an exact FIR reference generator
+- `data/`: small generated FIR vectors and legacy plotting/debugging files
+- `doc/`: current validation guide and preserved coursework PDFs
+- `build/cmake_readme.txt`: build, test, and sanitizer instructions
+
+The proposed acceleration layout (`sw/`, `hw/`, `dv/`, `docs/`) is a future
+reorganization. There are no RTL/HLS accelerators in the current tree.
 
 ---
 
@@ -71,6 +78,15 @@ cmake --build build/tests --parallel
 ctest --test-dir build/tests --output-on-failure
 ```
 
+This also runs the FIR decimator tests, including committed vectors generated
+by an independent Python reference. Python 3, when available at configure time,
+adds a fixture freshness check. Regenerate or check those vectors explicitly:
+
+```sh
+python3 model/generate_fir_vectors.py
+python3 model/generate_fir_vectors.py --check
+```
+
 For CMake versions older than 3.20, run `ctest --output-on-failure` from inside
 `build/tests` instead of using `--test-dir`.
 
@@ -81,11 +97,13 @@ or an existing source checkout via
 `-DFETCHCONTENT_SOURCE_DIR_GOOGLETEST=/absolute/path/to/googletest`.
 See [the build notes](build/cmake_readme.txt) for target details and offline commands.
 
-The build targets the imported receiver and Fourier tests. End-to-end audio
-output, normal EOF handling, and FIR bounds still require the Phase 1 runtime
-repairs tracked in issues [#2](https://github.com/mnigm2001/SDR-FPGA-SoC-Accel/issues/2),
-[#3](https://github.com/mnigm2001/SDR-FPGA-SoC-Accel/issues/3), and
+The FIR repair addresses the bounds and streaming contract tracked in
+[#2](https://github.com/mnigm2001/SDR-FPGA-SoC-Accel/issues/2). End-to-end audio
+output and normal EOF handling remain separate work in
+[#3](https://github.com/mnigm2001/SDR-FPGA-SoC-Accel/issues/3) and
 [#4](https://github.com/mnigm2001/SDR-FPGA-SoC-Accel/issues/4).
+See [the validation guide](doc/README.md) for scope, limitations, and the original
+project documents.
 
 ---
 
@@ -96,7 +114,7 @@ repairs tracked in issues [#2](https://github.com/mnigm2001/SDR-FPGA-SoC-Accel/i
 
 ---
 
-## Milestones (portfolio-friendly)
+## Planned milestones
 - Baseline FM mono working
 - Stereo path working
 - RDS: bitstream + frame sync + parsed fields
@@ -112,7 +130,10 @@ repairs tracked in issues [#2](https://github.com/mnigm2001/SDR-FPGA-SoC-Accel/i
 TBD
 
 ## Status
-Work in progress
+Software baseline restoration is in progress. Receiver-only and test-enabled
+builds are supported; FIR checks exercise aligned blocks, chronological history,
+empty input, and rejection without state mutation. These checks establish a DSP
+block baseline, not a new live-radio or FPGA demonstration.
 
 
 ## Imported receiver baseline
@@ -126,8 +147,8 @@ and build inputs continue to match the original project:
 - `doc/`: original specification, constraints, disclosure, and final report
 - `data/` and `build/cmake_readme.txt`: original data and build notes
 
-The layout above is the current baseline; the `sw/`, `hw/`, `dv/`, and `docs/`
-layout described earlier is the planned acceleration layout.
+The imported layout above remains the current baseline; the acceleration
+directory layout is planned.
 
 See [the original project README](README.legacy.md) for the course context.
 The original branch tips are retained as `legacy/main`, `legacy/stereotesting`,

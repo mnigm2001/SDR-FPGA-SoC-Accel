@@ -47,4 +47,17 @@ if(BUILD_TESTING)
 
   include(GoogleTest)
   gtest_discover_tests(test_fourier)
+
+  add_executable(test_filter test/filter_unittest.cpp)
+  target_link_libraries(test_filter PRIVATE sdr_dsp GTest::gtest_main Threads::Threads)
+  target_compile_definitions(test_filter PRIVATE SDR_TEST_DATA_DIR="${CMAKE_CURRENT_SOURCE_DIR}/data")
+  gtest_discover_tests(test_filter)
+
+  # The C++ regression uses committed vectors; Python is only needed to check
+  # that they still match the independent reference generator.
+  find_package(Python3 QUIET COMPONENTS Interpreter)
+  if(Python3_Interpreter_FOUND)
+    add_test(NAME fir_vectors_current
+      COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/model/generate_fir_vectors.py" --check)
+  endif()
 endif()

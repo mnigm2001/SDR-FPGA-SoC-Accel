@@ -10,6 +10,9 @@ Ontario, Canada
 #include "filter.h"
 #include "iofunc.h"
 
+#include <algorithm>
+#include <stdexcept>
+
 // All pass filter function
 void allPass(const std::vector<float> &input_block,std::vector<float> &state_block,std::vector<float> &output_block)
 {
@@ -156,34 +159,46 @@ void convolveBlockFIR(std::vector<float> &y, const std::vector<float> &x, const 
 
 // Convolution with downsampling of y using x and h with state saving
 void convolveBlockFastFIR(std::vector<float> &y, const std::vector<float> &x, const std::vector<float> &h, std::vector<float> &state, \
-	const unsigned int audio_decim, const bool printData)
+	const unsigned int audio_decim, const bool /*printData*/)
 {
-
-	// allocate memory for the output (filtered) data
-	y.clear(); y.resize(x.size()/audio_decim, static_cast<float>(0));
-	int multCount = 0;
-
-	for (int m=0; m<=(int)x.size(); m+=audio_decim){
-			for (int n=0; n<(int)h.size(); n++){
-				if (m-n >= 0){
-					y[m/audio_decim]	+= h[n] * x[m-n];
-					//if(m<1) { multCount++; }
-					multCount++;
-				}
-				else{
-					y[m/audio_decim] += h[n] * state[m-n+state.size()];
-					//if(m<1) { multCount++; }
-					multCount++;
-				}
-			}
+	// Validate before modifying output/history, including on empty blocks.
+	if (audio_decim == 0) {
+		throw std::invalid_argument("convolveBlockFastFIR: decimation must be positive");
 	}
-	//std::cout << " multCount = " << multCount << std::endl;
+	if (h.empty()) {
+		throw std::invalid_argument("convolveBlockFastFIR: coefficients must not be empty");
+	}
+	if (state.size() != h.size() - 1) {
+		throw std::invalid_argument("convolveBlockFastFIR: history must contain taps - 1 samples");
+	}
+	if (x.size() % audio_decim != 0) {
+		throw std::invalid_argument("convolveBlockFastFIR: block length must be divisible by decimation");
+	}
+	if (&y == &x || &y == &h || &y == &state || &state == &x || &state == &h) {
+		throw std::invalid_argument("convolveBlockFastFIR: output and history must not alias other arguments");
+	}
 
-	//Prepare next state
-	int k=0;
-	for (int i=x.size()-state.size(); i<(int)x.size();i++){
-		state[k] = x[i];
-		k++;
+	y.assign(x.size() / audio_decim, 0.0f);
+	if (x.empty()) {
+		return;
+	}
+
+	// Aligned blocks retain stream-wide phase zero: emit indices 0, D, 2D, ...
+	for (std::size_t i = 0; i < y.size(); ++i) {
+		const std::size_t m = i * audio_decim;
+		for (std::size_t n = 0; n < h.size(); ++n) {
+			const float sample = n <= m ? x[m - n] : state[state.size() - (n - m)];
+			y[i] += h[n] * sample;
+		}
+	}
+
+	// Keep the newest taps - 1 input samples in chronological order. Short
+	// blocks retain the still-needed suffix of the previous block's history.
+	if (x.size() >= state.size()) {
+		std::copy(x.end() - state.size(), x.end(), state.begin());
+	} else {
+		std::move(state.begin() + x.size(), state.end(), state.begin());
+		std::copy(x.begin(), x.end(), state.end() - x.size());
 	}
 }
 
