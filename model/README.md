@@ -45,3 +45,11 @@ Legacy filter settings differ from the active C++ receiver (for example, 151
 versus 13 RF taps). These scripts are not yet a parameter-matched end-to-end
 receiver oracle. The exact FIR fixture generator is independent of them and
 does not establish mono/stereo audio quality or RDS decoding.
+
+## Planned hardware verification
+
+The [three custom PCB milestones](../doc/custom-hardware.md) will reuse reference
+models where their processing boundaries match. Fixed-point widths, rounding,
+saturation, framing, and comparison tolerances must be specified before adding
+hardware-specific vectors. The current FIR vectors remain a float-domain block
+reference; they do not constitute physical board validation.

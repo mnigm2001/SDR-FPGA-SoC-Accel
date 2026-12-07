@@ -7,6 +7,8 @@ implementing the FPGA/SoC roadmap.
 | --- | --- |
 | [Architecture](architecture.md) | Current processing paths, threading, and acceleration boundaries |
 | [Operating requirements](requirements.md) | Sample rates, data formats, streaming contract, and completion criteria |
+| [Custom hardware milestones](custom-hardware.md) | Separate carrier, RF, and FPGA/SoC PCB scopes, dependencies, and completion gates |
+| [Hardware source layout](../hw/README.md) | Planned native design, manufacturing, firmware, and verification locations |
 | [Build and test notes](../build/cmake_readme.txt) | Reproduction, offline dependencies, and sanitizers |
 | [Contributors and provenance](../NOTICE.md) | Attribution and source history |
 
@@ -69,5 +71,8 @@ they can serve as an end-to-end reference.
 
 A new Raspberry Pi/RTL-SDR demonstration still needs device health, capture
 parameters, sustained audio output, sample-loss measurements, and throughput
-results. Full parsed RDS, FPGA acceleration, and hardware interfaces remain
-roadmap work. Report measurements only after collecting that evidence.
+results. Full parsed RDS, FPGA acceleration, hardware interfaces, and all three
+custom PCB milestones remain roadmap work. Each board needs its own design
+release, physical bring-up, and measured integration evidence under
+[the hardware completion gates](custom-hardware.md). Report measurements only
+after collecting that evidence.

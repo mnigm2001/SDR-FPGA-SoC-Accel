@@ -85,3 +85,8 @@ data/README.md. See doc/README.md for the scope of the current verification.
 Stream shutdown, PCM output, and end-to-end receiver regressions remain separate
 Phase 1 work; passing these block tests does not establish live reception.
 
+Custom PCB milestones E/F/G are planned in doc/custom-hardware.md, with source
+locations described in hw/README.md. CMake currently builds software only.
+Hardware CAD, electrical/layout checks, simulation, synthesis, and programming
+commands will be added when their toolchains and board boundaries are selected.
+

@@ -62,3 +62,28 @@ processing and RDS helpers are later candidates. No RTL/HLS implementation,
 AXI/DMA path, Ethernet stream, or PCIe interface is present in the current tree.
 Future hardware must be checked against the software reference before being
 introduced into the receiver path.
+
+## Custom PCB milestones
+
+The physical hardware scope has three separate milestones, described in
+[the custom hardware plan](custom-hardware.md):
+
+| Stage | Boundary owned by the custom design | Integration target |
+| --- | --- | --- |
+| E: carrier/interface PCB | Application power, connections, debug/test access, and mechanics around an existing processing module | Validated module and selected SDR interfaces |
+| F: RF front-end/receiver PCB | Agreed analog/RF chain and its boundary to a digitizer or processing platform | Existing digitizer/development platform or a compatible custom board |
+| G: FPGA/SoC processing PCB | FPGA/SoC device and required power, clocks, configuration, memory, and I/O | Previously verified accelerator and interface configuration |
+
+The RF milestone can be validated on an existing processing platform. The custom
+processing board can be validated with generated samples or an existing RF
+source. Compatibility between the three boards must be specified before any
+combined system is designed; a shared connector, module, or RF topology has not
+been selected.
+
+At each boundary, define sample representation, rate, framing, control, clock
+and reset ownership, buffering, and error reporting. Mode 0 raw 8-bit IQ is
+2,400,000 complex samples/s x 2 bytes = 4.8 MB/s of payload before framing.
+A link carrying another pipeline representation needs its own bandwidth budget.
+Control-link validation alone does not demonstrate sample-stream throughput.
+
+The current tree contains planning documentation only for these PCB milestones.

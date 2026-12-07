@@ -42,3 +42,12 @@ IQ recordings referenced by the original Python models. Generated audio, plots,
 and large captures should remain outside version control. Record format, sample
 rate, frequency, duration, and provenance alongside any future capture used for
 end-to-end tests.
+
+## Planned custom-board evidence
+
+For [Stages E/F/G](../doc/custom-hardware.md), keep measurement records tied to
+the board revision, firmware/bitstream, input provenance, setup, duration, and
+the acceptance limits being checked. Small deterministic vectors can be tracked
+here. Link large captures and instrument exports from a revisioned test report,
+with hashes and retrieval information, rather than committing them by default.
+No custom-board measurements are included in the current data.

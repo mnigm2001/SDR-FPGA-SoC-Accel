@@ -16,6 +16,40 @@
 !build/
 !include/
 
+# Editable hardware and verification sources; board/CAD choices remain open.
+!hw/
+!hw/**/
+!dv/
+!dv/**/
+!hw/**/*.v
+!hw/**/*.sv
+!hw/**/*.svh
+!hw/**/*.vhd
+!hw/**/*.vhdl
+!hw/**/*.xdc
+!hw/**/*.sdc
+!hw/**/*.tcl
+!hw/**/*.kicad_pro
+!hw/**/*.kicad_sch
+!hw/**/*.kicad_pcb
+!hw/**/*.kicad_sym
+!hw/**/*.kicad_mod
+!hw/**/sym-lib-table
+!hw/**/fp-lib-table
+!hw/**/*.sch
+!hw/**/*.brd
+!hw/**/*.lbr
+!hw/**/*.csv
+!hw/**/releases/**/*.gbr
+!hw/**/releases/**/*.drl
+!hw/**/releases/**/*.gbrjob
+!dv/**/*.v
+!dv/**/*.sv
+!dv/**/*.svh
+!dv/**/*.vhd
+!dv/**/*.vhdl
+!dv/**/*.tcl
+
 # The following file types are treated as exceptions
 
 # Markdown, text and pdf files for documentation
@@ -37,4 +71,15 @@
 !*.gnuplot
 
 # do NOT commit and push large binary files used for debugging
+
+# Generated hardware work areas and local CAD state are not source releases.
+hw/**/build/
+hw/**/generated/
+hw/**/outputs/
+hw/**/*-backups/
+hw/**/*.kicad_prl
+hw/**/*.lck
+dv/**/build/
+dv/**/generated/
+dv/**/outputs/
 

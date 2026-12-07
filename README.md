@@ -4,15 +4,18 @@
 An FM receiver in **C++**, with **Python DSP models**, being restored as a
 reproducible software baseline for future **FPGA/SoC acceleration**. The receiver
 includes mono/stereo processing and exploratory RDS models. Current
-work repairs the build and verifies the streaming FIR decimator; RTL/HLS
-accelerators and hardware interfaces are planned.
+work repairs the build and verifies the streaming FIR decimator. Planned work
+includes RTL/HLS acceleration, hardware interfaces, and three custom PCB
+milestones: a carrier/interface board, an RF front-end/receiver board, and an
+FPGA/SoC processing board.
 
 ---
 
 ## Project goals
 - Keep an end-to-end receiver working at every stage
 - Add **measurable** acceleration (throughput, latency, CPU offload)
-- Practice industry skills: **DSP, RTL/HLS, AXI/DMA, timing/CDC, SystemVerilog verification, system integration**
+- Design, fabricate, and validate custom hardware through three independently tracked PCB milestones
+- Develop **DSP, RTL/HLS, AXI/DMA, timing/CDC, SystemVerilog verification, PCB design, board bring-up, and system integration** skills
 
 ---
 
@@ -36,6 +39,29 @@ accelerators and hardware interfaces are planned.
 - Ethernet control/streaming
 - PCIe DMA (stretch)
 
+### Stage E — Custom carrier/interface PCB
+- Build a purpose-designed carrier around an existing FPGA/SoC module
+- Review power, interfaces, debug access, mechanics, and testability
+- Fabricate, assemble, and demonstrate the selected SDR integration
+- [Milestone E](https://github.com/mnigm2001/SDR-FPGA-SoC-Accel/milestone/1) / [tracking issue #9](https://github.com/mnigm2001/SDR-FPGA-SoC-Accel/issues/9)
+
+### Stage F — Custom RF front-end/receiver PCB
+- Define the RF function and boundary to the digitizer/processing platform
+- Design and characterize the chosen filtering, gain, and conversion circuitry
+- Fabricate, bring up, and validate the agreed reception or capture function
+- [Milestone F](https://github.com/mnigm2001/SDR-FPGA-SoC-Accel/milestone/2) / [tracking issue #10](https://github.com/mnigm2001/SDR-FPGA-SoC-Accel/issues/10)
+
+### Stage G — Custom FPGA/SoC processing PCB
+- Design around the FPGA/SoC device and its required supporting circuits
+- Bring up power, clocks, reset, configuration/boot, and selected memory/I/O
+- Run a verified accelerator and compare it with the reference platform
+- [Milestone G](https://github.com/mnigm2001/SDR-FPGA-SoC-Accel/milestone/3) / [tracking issue #11](https://github.com/mnigm2001/SDR-FPGA-SoC-Accel/issues/11)
+
+Stages E/F/G are separate planned deliverables. Their scope, dependencies, and
+completion gates are defined in [the custom hardware plan](doc/custom-hardware.md).
+Only the selected accelerator/interface path must be validated before it is
+moved onto a custom board; optional acceleration demos and PCIe remain separate.
+
 ---
 
 ## Repo layout
@@ -44,10 +70,13 @@ accelerators and hardware interfaces are planned.
 - `model/`: legacy Python receiver models and an exact FIR reference generator
 - `data/`: small generated FIR vectors and legacy plotting/debugging files
 - `doc/`: architecture, operating requirements, and validation guide
+- `hw/README.md`: custom hardware source layout and links to the three PCB milestones
 - `build/cmake_readme.txt`: build, test, and sanitizer instructions
 
-The proposed acceleration layout (`sw/`, `hw/`, `dv/`, `docs/`) is a future
-reorganization. There are no RTL/HLS accelerators in the current tree.
+The hardware area currently contains its planning guide. `hw/pcb/` will hold
+native board designs, while RTL/HLS, constraints, firmware, and `dv/` verification
+sources will be added as implemented. The existing software layout is retained.
+There are no PCB designs or RTL/HLS accelerators in the current tree.
 
 ---
 
@@ -111,6 +140,7 @@ validation scope, and current limitations.
 - DSP is organized as a streaming block pipeline from IQ input to audio/RDS outputs
 - Threading plan: RF front-end thread + audio thread + RDS thread (optionally split RDS further)
 - Hardware blocks target clear boundaries with golden-model equivalence tests
+- Custom PCB boundaries and bring-up evidence are tracked separately from FPGA logic verification
 
 ---
 
@@ -123,6 +153,9 @@ validation scope, and current limitations.
 - Hero C accelerated + robust RDS decode
 - Ethernet demo
 - PCIe demo (stretch)
+- Custom carrier/interface PCB fabricated and validated (Stage E)
+- Custom RF front-end/receiver PCB characterized and integrated (Stage F)
+- Custom FPGA/SoC processing PCB running a verified accelerator (Stage G)
 
 ---
 
@@ -135,6 +168,8 @@ Software baseline restoration is in progress. Receiver-only and test-enabled
 builds are supported; FIR checks exercise aligned blocks, chronological history,
 empty input, and rejection without state mutation. These checks establish a DSP
 block baseline, not a new live-radio or FPGA demonstration.
+All three custom PCB milestones are planned; component selection, fabrication,
+and physical validation are future work.
 
 
 ## Source history and contributors

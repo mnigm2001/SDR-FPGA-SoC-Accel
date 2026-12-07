@@ -64,3 +64,26 @@ share history; separate streams require separate state.
 Parsed RDS fields, verified FPGA acceleration, and external hardware interfaces
 are future milestones. Their completion requires separate implementation and
 measurement evidence.
+
+## Custom hardware completion criteria
+
+Stages E/F/G in [the custom hardware plan](custom-hardware.md) separately track
+the carrier/interface PCB, RF front-end/receiver PCB, and FPGA/SoC processing PCB.
+The existing Phase 1 issues retain their current acceptance criteria.
+
+Each PCB milestone requires a frozen function and interface specification with
+measurable limits before fabrication: power and clock/reset needs, sample
+formats/rates, sustained throughput, mechanical constraints, measurement setup,
+prototype budget, and applicable electrical/RF limits. Parts, CAD tools, and the
+numerical limits are open decisions and must be recorded for the chosen design.
+
+Completion requires native design sources, a reviewed schematic/layout and BOM,
+a revisioned manufacturing package, an assembled board, bring-up results, and
+an integration report against the reference platform. Design reviews or a
+fabrication order alone do not complete a physical hardware milestone.
+
+Stage E must demonstrate its selected module and SDR interfaces. Stage F must
+measure its agreed RF function and demonstrate reception/capture within that
+boundary. Stage G must program or boot the device, verify the required support
+circuits, and run a previously verified DSP accelerator. Measurements must state
+board revision, build/configuration, setup, duration, limits, and observed errors.
